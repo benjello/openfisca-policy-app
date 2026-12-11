@@ -1,0 +1,38 @@
+# Tests without any data and without any country package (fake country in tests/fake_country.py).
+# Two openfisca-core versions: the lowest supported (44.7, used by ceq-tunisie) and the locked one.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ["44.7.1", "locked"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - name: Dependencies
+        run: uv sync --group dev --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Tests (locked openfisca-core)
+        if: matrix.core == 'locked'
+        run: uv run pytest -q -p no:warnings --tb=short -rfE
+      - name: Tests (openfisca-core ${{ matrix.core }})
+        if: matrix.core != 'locked'
+        run: uv run --with openfisca-core==${{ matrix.core }} pytest -q -p no:warnings --tb=short -rfE

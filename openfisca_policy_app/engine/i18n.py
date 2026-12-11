@@ -1,0 +1,101 @@
+"""Multilingual labels: a catalog maps ``language -> key -> text``.
+
+No displayed text is hard-coded in the engine: tables and messages are built from catalog keys. The
+default language (``fr``) is the reference; :meth:`Catalog.missing` lists the keys another language
+still lacks, so a translation can be prepared incrementally (fallback: default language, then the key).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+DEFAULT_LANGUAGE = "fr"
+
+
+class Catalog:
+    """Texts by language and key, with fallback to the default language and then to the key itself.
+
+    >>> c = Catalog({"fr": {"hello": "Bonjour {name}"}, "en": {}})
+    >>> c.text("hello", "en", name="Ada")
+    'Bonjour Ada'
+    >>> c.missing("en")
+    ['hello']
+    """
+
+    def __init__(self, texts: Mapping[str, Mapping[str, str]], default_language: str = DEFAULT_LANGUAGE):
+        self.default_language = default_language
+        self.texts = {language: dict(entries) for language, entries in texts.items()}
+        self.texts.setdefault(default_language, {})
+
+    @property
+    def languages(self) -> tuple[str, ...]:
+        return tuple(sorted(self.texts))
+
+    def keys(self) -> set[str]:
+        return set().union(*(set(entries) for entries in self.texts.values()))
+
+    def text(self, key: str, language: str | None = None, **values) -> str:
+        language = language or self.default_language
+        template = self.texts.get(language, {}).get(key)
+        if template is None:
+            template = self.texts[self.default_language].get(key, key)
+        return template.format(**values) if values else template
+
+    def missing(self, language: str) -> list[str]:
+        """Keys present in some language but absent from ``language`` (sorted)."""
+        return sorted(self.keys() - set(self.texts.get(language, {})))
+
+    def merged(self, other: Catalog) -> Catalog:
+        """New catalog: ``self`` overridden by ``other`` (key by key, language by language)."""
+        texts = {language: dict(entries) for language, entries in self.texts.items()}
+        for language, entries in other.texts.items():
+            texts.setdefault(language, {}).update(entries)
+        return Catalog(texts, self.default_language)
+
+
+#: Texts of the engine itself (column headers, validation messages). The French validation messages are
+#: those of ``ceq_tunisie.moteur.validation`` word for word, so the Tunisian app is unchanged.
+ENGINE_CATALOG = Catalog({
+    "fr": {
+        "column.aggregate": "Agrégat",
+        "column.concept": "Concept",
+        "column.decile": "Décile",
+        "column.baseline": "Baseline",
+        "column.reform": "Réforme",
+        "column.delta": "Delta",
+        "column.delta_pct": "Delta (%)",
+        "column.gini": "Gini",
+        "column.headcount": "Taux de pauvreté",
+        "unit.millions": "M {currency}/an",
+        "unit.per_capita": "{currency}/an/tête",
+        "error.parameter_not_found": "paramètre introuvable : {path} (à « {segment} »)",
+        "error.not_a_number": "« {path} » : « {value} » n'est pas un nombre",
+        "error.not_finite": "« {path} » : valeur non finie ({value})",
+        "error.rate_out_of_range": "« {path} » : taux de {percent:g} %, hors de 0 à 100 %",
+        "error.negative": "« {path} » : valeur négative ({value:g})",
+        "error.thresholds_not_increasing": ("barème « {scale} » ({year}) : seuils non strictement croissants "
+                                            "({thresholds})"),
+        "error.unknown_country": "pays inconnu : {code} (pays installés : {installed})",
+    },
+    "en": {
+        "column.aggregate": "Aggregate",
+        "column.concept": "Concept",
+        "column.decile": "Decile",
+        "column.baseline": "Baseline",
+        "column.reform": "Reform",
+        "column.delta": "Delta",
+        "column.delta_pct": "Delta (%)",
+        "column.gini": "Gini",
+        "column.headcount": "Poverty headcount",
+        "unit.millions": "M {currency}/year",
+        "unit.per_capita": "{currency}/year/capita",
+        "error.parameter_not_found": "parameter not found: {path} (at “{segment}”)",
+        "error.not_a_number": "“{path}”: “{value}” is not a number",
+        "error.not_finite": "“{path}”: non-finite value ({value})",
+        "error.rate_out_of_range": "“{path}”: rate of {percent:g} %, outside 0 to 100 %",
+        "error.negative": "“{path}”: negative value ({value:g})",
+        "error.thresholds_not_increasing": ("scale “{scale}” ({year}): thresholds not strictly increasing "
+                                            "({thresholds})"),
+        "error.unknown_country": "unknown country: {code} (installed countries: {installed})",
+    },
+})

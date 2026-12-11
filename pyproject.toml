@@ -1,0 +1,37 @@
+[project]
+name = "openfisca-policy-app"
+version = "0.1.0"
+description = "Generic engine (and, later, interface) for country policy-simulation apps built on OpenFisca and openfisca-ceq."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.11"
+authors = [{ name = "Mahdi Ben Jelloul" }]
+dependencies = [
+    "openfisca-core>=44.7,<47",
+    "openfisca-ceq>=2.2,<3",
+    "numpy",
+    "pandas",
+]
+
+[project.urls]
+Repository = "https://github.com/benjello/openfisca-policy-app"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["openfisca_policy_app"]
+
+[tool.pytest.ini_options]
+testpaths = ["openfisca_policy_app", "tests"]
+addopts = "--doctest-modules"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

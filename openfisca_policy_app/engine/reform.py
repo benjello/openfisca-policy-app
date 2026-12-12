@@ -23,6 +23,27 @@ class ParameterNotFound(KeyError):
         self.path, self.segment = path, segment
 
 
+class ScaleNotReducible(ValueError):
+    """A scale cannot be brought back to prior law without changing its number of brackets: ``threshold``
+    of the ``source`` scale (an instant) is not a threshold of the ``target`` scale. Structured (fields and
+    catalog key ``error.scale_not_reducible``) so a country shows it in its language without parsing it."""
+
+    key = "error.scale_not_reducible"
+
+    def __init__(self, path: str, threshold: float, source: str, target: str):
+        self.path, self.threshold, self.source, self.target = path, threshold, source, target
+        super().__init__(self.text("en"))
+
+    @property
+    def values(self) -> dict:
+        return {"path": self.path, "threshold": self.threshold, "source": self.source, "target": self.target}
+
+    def text(self, language: str | None = None) -> str:
+        from openfisca_policy_app.engine.i18n import ENGINE_CATALOG
+
+        return ENGINE_CATALOG.text(self.key, language, **self.values)
+
+
 def parameter_node(parameters, path: str):
     """Parameter (or node) named by ``path``; :class:`ParameterNotFound` if absent."""
     current = parameters
@@ -138,8 +159,7 @@ def _scale_changes(path: str, scale, source, target) -> dict:
     previous = 0.0
     for _, s, _, v in a:
         if v != previous and s not in thresholds_b:
-            raise ValueError(f"{path}: threshold {s} of the {source} scale is not a threshold of the {target} "
-                             f"scale; going back to prior law needs a different number of brackets")
+            raise ScaleNotReducible(path, s, source, target)
         previous = v
     for i, s, field, v_b in b:
         v = _value_at_threshold(a, s)

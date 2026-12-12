@@ -76,6 +76,9 @@ ENGINE_CATALOG = Catalog({
         "error.thresholds_not_increasing": ("barème « {scale} » ({year}) : seuils non strictement croissants "
                                             "({thresholds})"),
         "error.unknown_country": "pays inconnu : {code} (pays installés : {installed})",
+        "error.scale_not_reducible": ("{path} : le seuil {threshold} du barème de {source} n'est pas un seuil du "
+                                      "barème de {target} ; remise au droit antérieur impossible sans changer le "
+                                      "nombre de tranches"),
     },
     "en": {
         "column.aggregate": "Aggregate",
@@ -97,5 +100,8 @@ ENGINE_CATALOG = Catalog({
         "error.thresholds_not_increasing": ("scale “{scale}” ({year}): thresholds not strictly increasing "
                                             "({thresholds})"),
         "error.unknown_country": "unknown country: {code} (installed countries: {installed})",
+        "error.scale_not_reducible": ("{path}: threshold {threshold} of the {source} scale is not a threshold "
+                                      "of the {target} scale; going back to prior law needs a different number "
+                                      "of brackets"),
     },
 })

@@ -50,3 +50,32 @@ def test_prior_law_changes_restore_the_previous_year():
     assert (restored("2024-01-01").taxes.income_tax.calc(incomes)
             == system.parameters("2023-01-01").taxes.income_tax.calc(incomes)).all()
     assert restored("2024-01-01").benefits.basic_income == 600
+
+
+def _scale_losing_a_threshold():
+    """Scale of 3 brackets in 2023 (thresholds 0, 1000, 2000) and 2 in 2024 (0, 2000): threshold 1000 of 2023 is
+    not a 2024 threshold, so prior law cannot be restored with the 2024 brackets."""
+    from openfisca_core.parameters import ParameterNode
+
+    return ParameterNode("root", data={"tax": {
+        "brackets": [
+            {"threshold": {"2023-01-01": 0}, "rate": {"2023-01-01": 0.1}},
+            {"threshold": {"2023-01-01": 1000, "2024-01-01": None}, "rate": {"2023-01-01": 0.2, "2024-01-01": None}},
+            {"threshold": {"2023-01-01": 2000}, "rate": {"2023-01-01": 0.3}},
+        ],
+    }})
+
+
+def test_scale_not_reducible_is_structured_and_translated():
+    from openfisca_policy_app.engine import ScaleNotReducible
+
+    with pytest.raises(ScaleNotReducible) as raised:
+        prior_law_changes(_scale_losing_a_threshold(), "2023-01-01", "2024-01-01")
+    error = raised.value
+    assert isinstance(error, ValueError)  # 0.1.0 raised a ValueError: callers catching it keep working
+    assert error.values == {"path": "tax", "threshold": 1000, "source": "2023-01-01", "target": "2024-01-01"}
+    # English message: identical to 0.1.0.
+    assert str(error) == ("tax: threshold 1000.0 of the 2023-01-01 scale is not a threshold of the 2024-01-01 scale; "
+                          "going back to prior law needs a different number of brackets")
+    assert error.text("fr") == ("tax : le seuil 1000.0 du barème de 2023-01-01 n'est pas un seuil du barème de "
+                                "2024-01-01 ; remise au droit antérieur impossible sans changer le nombre de tranches")

@@ -10,7 +10,8 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
-Version 0.1.0: `openfisca_policy_app.engine` (no user interface). The generic Shiny interface comes in a
+Version 0.1.1: `openfisca_policy_app.engine` (no user interface). 0.1.1 adds `ScaleNotReducible`, a
+structured `ValueError` (fields and catalog key) raised by `prior_law_changes`; its English message is unchanged. The generic Shiny interface comes in a
 later step. The first adapter is Tunisia (`ceq-tunisie`); West African adapters follow
 (`openfisca-ceq-afrique-ouest`).
 

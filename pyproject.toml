@@ -1,6 +1,6 @@
 [project]
 name = "openfisca-policy-app"
-version = "0.3.0"
+version = "0.4.0"
 description = "Generic engine and Shiny interface for country policy-simulation apps built on OpenFisca and openfisca-ceq."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -8,7 +8,7 @@ requires-python = ">=3.11"
 authors = [{ name = "Mahdi Ben Jelloul" }]
 dependencies = [
     "openfisca-core>=44.7,<47",
-    "openfisca-ceq>=2.2,<3",
+    "openfisca-ceq>=3.0,<4",  # 3.0: OpenFisca-Policy replaces OpenFisca-Survey-Manager (no API change); 2.2: openfisca_ceq.tools.statistics
     "numpy",
     "pandas",
 ]
@@ -22,6 +22,16 @@ Repository = "https://github.com/public-policy-labs/openfisca-policy-app"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "shiny>=1.0", "plotly>=6", "shinywidgets>=1.0"]
+
+[tool.uv]
+# openfisca-ceq 3 depends on OpenFisca-Policy (hence OpenFisca-Data-Manager), not yet on PyPI: declared as
+# constraints so that the git sources below apply to these transitive dependencies (uv only, not in metadata).
+constraint-dependencies = ["openfisca-policy>=7.0.0,<8", "openfisca-data-manager>=7.0.0,<8"]
+
+[tool.uv.sources]
+openfisca-policy = { git = "https://github.com/openfisca/openfisca-policy.git", branch = "main" }
+openfisca-data-manager = { git = "https://github.com/openfisca/openfisca-data-manager.git", branch = "main" }
+openfisca-ceq = { git = "https://github.com/openfisca/openfisca-ceq.git", branch = "openfisca-policy-3.0" }  # TODO: remove once openfisca-ceq 3.0 is on PyPI
 
 [build-system]
 requires = ["hatchling"]

@@ -25,3 +25,11 @@ def test_importing_the_engine_loads_no_country():
             f"print([m for m in sys.modules if m.split('.')[0] in {FORBIDDEN!r}])")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert out.strip() == "[]"
+
+
+def test_version_matches_the_distribution():
+    import importlib.metadata
+
+    import openfisca_policy_app
+
+    assert openfisca_policy_app.__version__ == importlib.metadata.version("openfisca-policy-app")

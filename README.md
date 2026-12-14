@@ -10,6 +10,11 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.3.0 adds a reproducible export (`Result.provenance`, `Result.reproduction_script()`, set
+`Country.registry_name`), number formatting by language (`engine.formatting`), plotly charts (extra `shiny` now
+needs `plotly` and `shinywidgets` instead of `matplotlib`) and extended statistics (`Country.extended_statistics`:
+incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers), all optional with defaults.
+
 Version 0.2.0: `openfisca_policy_app.engine` and a first generic Shiny interface,
 `openfisca_policy_app.shiny` (optional extra `shiny`). 0.2.0 adds three optional members to the contract
 (`variants`, `parameter_sections`, `warnings`), all with defaults, so 0.1 adapters keep working. 0.1.1 added

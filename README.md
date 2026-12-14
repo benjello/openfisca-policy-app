@@ -77,6 +77,9 @@ Three tabs, built from the contract only: baseline (aggregates, Gini and poverty
 decile), reform (editor of `parameter_sections` at the survey year, validation, baseline / reform / delta,
 JSON export and reproduction script) and about (identity, data fingerprint, versions, warnings). A variant selector appears when the
 country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr` by default).
+Displayed numbers follow the language (`openfisca_policy_app.engine.formatting`: thousands separator, decimal
+mark, percentages in %, `—` when not computed); changed parameters are listed by label, before → after, in the
+displayed unit. Exports keep raw numbers.
 
 Limits of 0.2: computations run in the server process, one at a time, with an in-memory cache of 8 results
 (no background worker, no pre-warming); the editable values are read on `reference_system()` at the survey

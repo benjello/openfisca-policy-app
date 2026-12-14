@@ -20,6 +20,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402
 from shiny import App, reactive, render, ui  # noqa: E402
 
 from openfisca_policy_app.engine import (  # noqa: E402
@@ -31,15 +32,18 @@ from openfisca_policy_app.engine import (  # noqa: E402
     validate,
     versions,
 )
+from openfisca_policy_app.engine.formatting import format_number  # noqa: E402
 from openfisca_policy_app.engine.provenance import script_filename  # noqa: E402
-from openfisca_policy_app.shiny import params  # noqa: E402
+from openfisca_policy_app.shiny import display, params  # noqa: E402
 from openfisca_policy_app.shiny.texts import interface_texts  # noqa: E402
 
 COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE"
 
 
-def _round(df, digits=2):
-    return df.round(digits)
+def _input_value(value: float) -> float | int:
+    """Value put in a numeric input: rounded to 10 decimals, an integer shown without ``.0``."""
+    value = round(value, 10)
+    return int(value) if value == int(value) else value
 
 
 def create_app(country: Country | None = None, language: str | None = None) -> App:
@@ -65,7 +69,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
 
     sections = []
     for section in country.parameter_sections:
-        inputs = [ui.input_numeric(f.id, f.label, value=round(f.displayed, 10))
+        inputs = [ui.input_numeric(f.id, f.label, value=_input_value(f.displayed))
                   for f in fields if f.section == section.label]
         if inputs:
             sections.append(ui.accordion_panel(t(section.label), *inputs))
@@ -104,7 +108,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
         sidebar=ui.sidebar(
             ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant),
             ui.input_select("concept", t("input.concept"), concepts),
-            open="always" if len(variants) > 1 else "desktop", width=260),
+            open="always" if len(variants) > 1 else "desktop", width=320),
         title=t("app.title", country=country_name),
         id="tabs",
     )
@@ -146,7 +150,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
         @reactive.event(input.reset)
         def _reset():
             for f in fields:
-                ui.update_numeric(f.id, value=round(f.displayed, 10))
+                ui.update_numeric(f.id, value=_input_value(f.displayed))
             errors.set([])
             submitted.set({})
 
@@ -167,13 +171,11 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
 
         @render.data_frame
         def baseline_aggregates():
-            table = baseline().aggregates_table(language)
-            return _round(table.iloc[:, :2], 1)
+            return display.aggregates(baseline(), language, reform=False)
 
         @render.data_frame
         def baseline_inequality():
-            table = baseline().inequality_table(language)
-            return _round(table.iloc[:, [0, 1, 4]], 4)
+            return display.inequality(baseline(), language, reform=False)
 
         def deciles_plot(result, delta: bool):
             table = result.deciles_table(input.concept(), language)
@@ -185,6 +187,9 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
             else:
                 axis.bar(labels, table.iloc[:, 1], color="#4f81bd")
             axis.set_xlabel(t("column.decile"))
+            axis.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
+                lambda value, _: format_number(value, language)))
+            axis.spines[["top", "right"]].set_visible(False)
             figure.tight_layout()
             return figure
 
@@ -203,18 +208,19 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 parts.append(ui.p(t("text.no_change")))
             else:
                 parts.append(ui.div(ui.strong(t("text.changes")),
-                                    ui.tags.ul(*[ui.tags.li(f"{p} = {v:g}") for p, v in result.changes.items()])))
-            parts.append(ui.p(t("text.duration", households=result.n_households, seconds=result.duration,
-                                cache=result.cache_key[:12]), class_="text-muted small"))
+                                    ui.tags.ul(*[ui.tags.li(line) for line in
+                                                  display.change_lines(result.changes, fields, language)])))
+            parts.append(ui.p(t("text.duration", households=format_number(result.n_households, language),
+                                seconds=format_number(result.duration, language, 1)), class_="text-muted small"))
             return ui.div(*parts)
 
         @render.data_frame
         def reform_aggregates():
-            return _round(reform().aggregates_table(language), 2)
+            return display.aggregates(reform(), language)
 
         @render.data_frame
         def reform_inequality():
-            return _round(reform().inequality_table(language), 4)
+            return display.inequality(reform(), language)
 
         @render.plot
         def reform_deciles():
@@ -236,6 +242,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                     (t("input.variant"), variants.get(input.variant(), input.variant()))]
             stack = baseline().provenance.get("versions") or versions(country, system)
             rows.append((t("about.versions"), ", ".join(f"{k} {v}" for k, v in stack.items())))
+            rows.append((t("about.cache_key"), reform().cache_key))
             items = country.warnings(options(), language)
             return ui.div(
                 ui.tags.table(*[ui.tags.tr(ui.tags.th(k), ui.tags.td(v)) for k, v in rows], class_="table"),

@@ -33,6 +33,7 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `variants` (0.2) | values of `Options.variant`, labels under `variant.<value>`; default `("reference",)` |
 | `parameter_sections` (0.2) | `ParameterSection(label, parameters)`: parameters, scales or nodes offered for editing; default none |
 | `warnings(options, language)` (0.2) | texts shown next to the results (conventions, model or data limits); default none |
+| `rank_concept`, `welfare_concept`, `change_tolerance`, `extended_statistics(scenario)` (0.3) | incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers; defaults: first concept ranks, last concept measures gains, 1 currency unit; return `{}` to opt out |
 
 Adapters are discovered through the entry-point group `openfisca_policy_app.countries`:
 
@@ -77,6 +78,10 @@ Three tabs, built from the contract only: baseline (aggregates, Gini and poverty
 decile), reform (editor of `parameter_sections` at the survey year, validation, baseline / reform / delta,
 JSON export and reproduction script) and about (identity, data fingerprint, versions, warnings). A variant selector appears when the
 country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr` by default).
+Displayed numbers follow the language (`openfisca_policy_app.engine.formatting`: thousands separator, decimal
+mark, percentages in %, `—` when not computed); changed parameters are listed by label, before → after, in the
+displayed unit. Exports keep raw numbers. Decile charts are plotly figures (`shinywidgets`; the plotly bundle is served once by the app
+instead of being sent with every figure).
 
 Limits of 0.2: computations run in the server process, one at a time, with an in-memory cache of 8 results
 (no background worker, no pre-warming); the editable values are read on `reference_system()` at the survey

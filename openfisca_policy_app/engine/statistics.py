@@ -49,3 +49,89 @@ def to_records(stats: dict) -> dict:
         "deciles": {concept: table.reset_index().to_dict(orient="records")
                     for concept, table in stats["deciles"].items()},
     }
+
+
+INCIDENCE_GROUPS = ("direct_taxes", "contributions", "indirect_taxes", "direct_transfers", "indirect_subsidies",
+                    "in_kind")
+WINNERS_COLUMNS = ("winners_pct", "losers_pct", "unchanged_pct", "mean_change_per_capita")
+
+
+def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object, object]], welfare_baseline,
+                        welfare_reform, incomes: Mapping[str, object], household_weight, people,
+                        tolerance: float = 1.0) -> dict:
+    """Incidence, progressivity and winners / losers, on household arrays.
+
+    - ``rank_income``: household income of the ranking concept (CEQ: market income, baseline); people are
+      ranked by its per-capita value into person-weighted deciles, kept for every table;
+    - ``instruments``: variable -> (sign, baseline values, reform values) by household; sign -1 for a tax;
+    - ``welfare_baseline`` / ``welfare_reform``: household income whose change defines winners and losers;
+    - ``incomes``: concept -> household values (baseline), for Reynolds-Smolensky and reranking;
+    - ``tolerance``: change per capita (currency units per year) below which a person is unchanged.
+
+    Returns ``incidence`` (side -> table decile x instrument, % of the ranking income, positive for a
+    benefit, negative for a tax), ``progressivity`` (instrument -> concentration coefficient and Kakwani
+    index, baseline and reform; Kakwani > 0 is progressive for a tax and for a benefit), ``redistribution``
+    (concept -> Gini, concentration along the ranking concept, Reynolds-Smolensky = Gini of the ranking
+    concept minus concentration, reranking = Gini minus concentration) and ``winners`` (decile ->
+    :data:`WINNERS_COLUMNS`).
+    """
+    weights = ceq.person_weights(household_weight, people)
+    rank = ceq.per_capita(rank_income, people)
+    deciles = ceq.decile_labels(rank, weights)
+    gini_rank = ceq.gini(rank, weights)
+
+    incidence = {}
+    for side, position in (("baseline", 1), ("reform", 2)):
+        columns = {}
+        for variable, entry in instruments.items():
+            sign, values = entry[0], entry[position]
+            columns[variable] = 100.0 * sign * ceq.incidence_by_group(values, rank_income, deciles, household_weight)
+        table = pd.DataFrame(columns)
+        table.index.name = "decile"
+        incidence[side] = table
+
+    rows = {}
+    for variable, (sign, baseline, reform) in instruments.items():
+        row = {}
+        for side, values in (("baseline", baseline), ("reform", reform)):
+            concentration = ceq.concentration_coefficient(ceq.per_capita(values, people), rank, weights)
+            row[f"concentration_{side}"] = concentration
+            row[f"kakwani_{side}"] = concentration - gini_rank if sign < 0 else gini_rank - concentration
+        rows[variable] = row
+    progressivity = pd.DataFrame.from_dict(rows, orient="index")
+    progressivity.index.name = "instrument"
+
+    rows = {}
+    for concept, values in incomes.items():
+        per_capita = ceq.per_capita(values, people)
+        gini = ceq.gini(per_capita, weights)
+        concentration = ceq.concentration_coefficient(per_capita, rank, weights)
+        rows[concept] = {"gini": gini, "concentration": concentration,
+                         "reynolds_smolensky": gini_rank - concentration, "reranking": gini - concentration}
+    redistribution = pd.DataFrame.from_dict(rows, orient="index")
+    redistribution.index.name = "concept"
+
+    change = ceq.per_capita(welfare_reform, people) - ceq.per_capita(welfare_baseline, people)
+    frame = pd.DataFrame({"decile": deciles, "w": weights, "change": change})
+    rows = {}
+    for decile, group in frame.groupby("decile"):
+        total = group["w"].sum()
+        shares = {key: 100.0 * group.loc[mask, "w"].sum() / total if total else float("nan")
+                  for key, mask in (("winners_pct", group["change"] > tolerance),
+                                    ("losers_pct", group["change"] < -tolerance),
+                                    ("unchanged_pct", group["change"].abs() <= tolerance))}
+        rows[int(decile)] = {**shares, "mean_change_per_capita": ceq.weighted_mean(group["change"], group["w"])}
+    winners = pd.DataFrame.from_dict(rows, orient="index", columns=list(WINNERS_COLUMNS))
+    winners.index.name = "decile"
+    return {"incidence": incidence, "progressivity": progressivity, "redistribution": redistribution,
+            "winners": winners}
+
+
+def extended_to_records(extended: dict) -> dict:
+    """JSON-ready form of :func:`extended_statistics` output."""
+    if not extended:
+        return {}
+    return {"incidence": {side: table.reset_index().to_dict(orient="records")
+                          for side, table in extended["incidence"].items()},
+            **{key: extended[key].reset_index().to_dict(orient="records")
+               for key in ("progressivity", "redistribution", "winners")}}

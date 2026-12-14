@@ -34,6 +34,8 @@ class Result:
     n_households: int = 0
     #: Registry name, dataset fingerprint and versions (:func:`openfisca_policy_app.engine.provenance.provenance`).
     provenance: dict = field(default_factory=dict)
+    #: Incidence, progressivity, winners and losers (:meth:`Country.extended_statistics`); ``{}`` if none.
+    extended: dict = field(default_factory=dict)
 
     @property
     def unchanged(self) -> bool:
@@ -81,6 +83,42 @@ class Result:
         out.index.name = c.label("column.decile", language)
         return out.reset_index()
 
+    def incidence_table(self, simulation_name: str = BASELINE, language: str | None = None) -> pd.DataFrame:
+        """Net incidence by decile of the ranking concept, in % of its income (benefits > 0, taxes < 0)."""
+        c = self.country
+        if not self.extended:
+            return pd.DataFrame()
+        table = self.extended["incidence"][simulation_name]
+        labels = {a.variable: c.label(a.label, language) for a in c.aggregates}
+        out = table.rename(columns=labels)
+        out.index.name = c.label("column.decile", language)
+        return out.reset_index()
+
+    def progressivity_table(self, language: str | None = None) -> pd.DataFrame:
+        """Concentration coefficient and Kakwani index of each instrument, baseline and reform."""
+        c = self.country
+        if not self.extended:
+            return pd.DataFrame()
+        table = self.extended["progressivity"]
+        baseline, reform = c.label("column.baseline", language), c.label("column.reform", language)
+        labels = {a.variable: c.label(a.label, language) for a in c.aggregates}
+        out = pd.DataFrame({
+            c.label("column.instrument", language): [labels.get(v, v) for v in table.index],
+            f"{c.label('column.kakwani', language)} ({baseline})": table["kakwani_baseline"].to_numpy(),
+            f"{c.label('column.kakwani', language)} ({reform})": table["kakwani_reform"].to_numpy(),
+        })
+        return out
+
+    def winners_table(self, language: str | None = None) -> pd.DataFrame:
+        """Share of winners, losers and unchanged people, and mean change per capita, by decile."""
+        c = self.country
+        if not self.extended:
+            return pd.DataFrame()
+        table = self.extended["winners"]
+        out = table.rename(columns={k: c.label(f"column.{k}", language, currency=c.currency) for k in table.columns})
+        out.index.name = c.label("column.decile", language)
+        return out.reset_index()
+
     def to_dict(self) -> dict:
         """Machine-readable export (variable names, no label, no rounding)."""
         return {"country": self.country.code, "cache_key": self.cache_key, "options": self.options.to_dict(),
@@ -88,7 +126,8 @@ class Result:
                 "provenance": self.provenance,
                 "aggregates": {"baseline": self.aggregates_baseline, "reform": self.aggregates_reform},
                 "statistics": {"baseline": statistics.to_records(self.stats_baseline),
-                               "reform": statistics.to_records(self.stats_reform)}}
+                               "reform": statistics.to_records(self.stats_reform),
+                               "extended": statistics.extended_to_records(self.extended)}}
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=1, sort_keys=True, default=float)
@@ -125,4 +164,5 @@ def simulate(country: Country, options: Options | None = None, changes: dict[str
                   stats_baseline=stats_baseline, stats_reform=stats_reform,
                   cache_key=cache_key(country.cache_content(options, changes)), duration=time.time() - t0,
                   n_households=country.number_of_households(scenario),
-                  provenance=provenance(country, options, scenario))
+                  provenance=provenance(country, options, scenario),
+                  extended=country.extended_statistics(scenario))

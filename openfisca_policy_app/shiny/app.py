@@ -14,7 +14,6 @@ the variant chosen.
 from __future__ import annotations
 
 import dataclasses
-import importlib.metadata
 import os
 
 import matplotlib
@@ -23,34 +22,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from shiny import App, reactive, render, ui  # noqa: E402
 
-from openfisca_policy_app.engine import Country, ResultCache, cache_key, load_country, simulate, validate  # noqa: E402
+from openfisca_policy_app.engine import (  # noqa: E402
+    Country,
+    ResultCache,
+    cache_key,
+    load_country,
+    simulate,
+    validate,
+    versions,
+)
+from openfisca_policy_app.engine.provenance import script_filename  # noqa: E402
 from openfisca_policy_app.shiny import params  # noqa: E402
 from openfisca_policy_app.shiny.texts import interface_texts  # noqa: E402
 
 COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE"
-
-
-def _versions(country: Country, system=None) -> dict[str, str]:
-    """Versions of the engine stack, of the adapter's package and of the packages of the reference system's
-    classes (the country legislation package)."""
-    names = ["openfisca-core", "openfisca-ceq", "openfisca-policy-app"]
-    distributions = importlib.metadata.packages_distributions()
-    modules = [type(country).__module__]
-    while system is not None:  # a reform keeps its reference system in ``baseline``
-        modules += [c.__module__ for c in type(system).__mro__]
-        system = getattr(system, "baseline", None)
-    for module in modules:
-        names += distributions.get(module.split(".")[0], [])
-    out = {}
-    for name in names:
-        key = name.lower().replace("_", "-")
-        if key in out:
-            continue
-        try:
-            out[key] = importlib.metadata.version(name)
-        except importlib.metadata.PackageNotFoundError:
-            continue
-    return out
 
 
 def _round(df, digits=2):
@@ -109,7 +94,10 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 ui.card(ui.card_header(t("heading.aggregates")), ui.output_data_frame("reform_aggregates")),
                 ui.card(ui.card_header(t("heading.inequality")), ui.output_data_frame("reform_inequality")),
                 ui.card(ui.card_header(t("heading.deciles_delta", unit=unit)), ui.output_plot("reform_deciles")),
-                ui.download_button("download", t("button.download")),
+                ui.div(ui.download_button("download", t("button.download")),
+                       ui.download_button("download_script", t("button.download_script")),
+                       class_="d-flex gap-2"),
+                ui.p(t("text.download_script"), class_="text-muted small"),
             ),
         ),
         ui.nav_panel(t("tab.about"), ui.output_ui("about")),
@@ -236,14 +224,18 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
         def download():
             yield reform().to_json()
 
+        @render.download_button(filename=lambda: script_filename(reform()))
+        def download_script():
+            yield reform().reproduction_script()
+
         @render.ui
         def about():
             fingerprint = country.data_fingerprint(options()) or t("about.none")
             rows = [(t("about.country"), country_name), (t("about.currency"), country.currency),
                     (t("about.survey_year"), str(country.survey_year)), (t("about.dataset"), fingerprint),
                     (t("input.variant"), variants.get(input.variant(), input.variant()))]
-            versions = ", ".join(f"{k} {v}" for k, v in _versions(country, system).items())
-            rows.append((t("about.versions"), versions))
+            stack = baseline().provenance.get("versions") or versions(country, system)
+            rows.append((t("about.versions"), ", ".join(f"{k} {v}" for k, v in stack.items())))
             items = country.warnings(options(), language)
             return ui.div(
                 ui.tags.table(*[ui.tags.tr(ui.tags.th(k), ui.tags.td(v)) for k, v in rows], class_="table"),

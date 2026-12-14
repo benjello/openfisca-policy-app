@@ -15,6 +15,7 @@ import pandas as pd
 from openfisca_policy_app.engine import statistics
 from openfisca_policy_app.engine.cache import cache_key
 from openfisca_policy_app.engine.country import BASELINE, REFORM, Country, Options
+from openfisca_policy_app.engine.provenance import provenance, reproduction_script
 from openfisca_policy_app.engine.reform import reform_class
 
 
@@ -31,6 +32,8 @@ class Result:
     cache_key: str
     duration: float = 0.0
     n_households: int = 0
+    #: Registry name, dataset fingerprint and versions (:func:`openfisca_policy_app.engine.provenance.provenance`).
+    provenance: dict = field(default_factory=dict)
 
     @property
     def unchanged(self) -> bool:
@@ -82,12 +85,17 @@ class Result:
         """Machine-readable export (variable names, no label, no rounding)."""
         return {"country": self.country.code, "cache_key": self.cache_key, "options": self.options.to_dict(),
                 "changes": self.changes, "period": self.period, "n_households": self.n_households,
+                "provenance": self.provenance,
                 "aggregates": {"baseline": self.aggregates_baseline, "reform": self.aggregates_reform},
                 "statistics": {"baseline": statistics.to_records(self.stats_baseline),
                                "reform": statistics.to_records(self.stats_reform)}}
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=1, sort_keys=True, default=float)
+
+    def reproduction_script(self) -> str:
+        """Python script that recomputes this result and checks it (:mod:`openfisca_policy_app.engine.provenance`)."""
+        return reproduction_script(self)
 
 
 def simulate(country: Country, options: Options | None = None, changes: dict[str, float] | None = None,
@@ -116,4 +124,5 @@ def simulate(country: Country, options: Options | None = None, changes: dict[str
                   aggregates_baseline=aggregates_baseline, aggregates_reform=aggregates_reform,
                   stats_baseline=stats_baseline, stats_reform=stats_reform,
                   cache_key=cache_key(country.cache_content(options, changes)), duration=time.time() - t0,
-                  n_households=country.number_of_households(scenario))
+                  n_households=country.number_of_households(scenario),
+                  provenance=provenance(country, options, scenario))

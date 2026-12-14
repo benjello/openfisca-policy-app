@@ -1,6 +1,6 @@
 [project]
 name = "openfisca-policy-app"
-version = "0.3.1"
+version = "0.4.0"
 description = "Generic engine and Shiny interface for country policy-simulation apps built on OpenFisca and openfisca-ceq."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -8,7 +8,7 @@ requires-python = ">=3.11"
 authors = [{ name = "Mahdi Ben Jelloul" }]
 dependencies = [
     "openfisca-core>=44.7,<47",
-    "openfisca-ceq>=2.2,<3",
+    "openfisca-ceq>=3.0,<4",  # 3.0: OpenFisca-Policy replaces OpenFisca-Survey-Manager (no API change); 2.2: openfisca_ceq.tools.statistics
     "numpy",
     "pandas",
 ]

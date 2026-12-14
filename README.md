@@ -10,6 +10,10 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.4.0 requires openfisca-ceq 3 (`>=3.0,<4`), which depends on OpenFisca-Policy instead of
+OpenFisca-Survey-Manager (split into OpenFisca-Data-Manager and OpenFisca-Policy); no change to the engine or the
+contract.
+
 Version 0.3.0 adds a reproducible export (`Result.provenance`, `Result.reproduction_script()`, set
 `Country.registry_name`), number formatting by language (`engine.formatting`), plotly charts (extra `shiny` now
 needs `plotly` and `shinywidgets` instead of `matplotlib`) and extended statistics (`Country.extended_statistics`:

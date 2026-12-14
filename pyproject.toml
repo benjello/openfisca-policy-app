@@ -1,6 +1,6 @@
 [project]
 name = "openfisca-policy-app"
-version = "0.2.0"
+version = "0.3.0"
 description = "Generic engine and Shiny interface for country policy-simulation apps built on OpenFisca and openfisca-ceq."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -18,7 +18,7 @@ dependencies = [
 shiny = ["shiny>=1.0", "plotly>=6", "shinywidgets>=1.0"]
 
 [project.urls]
-Repository = "https://github.com/benjello/openfisca-policy-app"
+Repository = "https://github.com/public-policy-labs/openfisca-policy-app"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "shiny>=1.0", "plotly>=6", "shinywidgets>=1.0"]

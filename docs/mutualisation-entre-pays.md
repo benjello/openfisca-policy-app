@@ -388,3 +388,32 @@ la Tunisie aussi par l'interface générique, en recette, sans toucher à la pro
 
 Chaque étape de code est essayée sur le pays factice (tests), sur le Sénégal (sonde `probe2.py`) et, dès l'étape 6,
 sur la Tunisie.
+
+## Organisation et noms (décisions du 14/12/2026)
+
+- Les apps sont regroupées dans l'org GitHub **`public-policy-labs`** (`public-policy-lab` est pris par un tiers depuis
+  2024). Elle est construite comme `public-policy-guides`. `openfisca-policy-app` y a été transféré le 14/12, sous le même
+  nom (c'est une bibliothèque OpenFisca) ; GitHub redirige l'ancienne adresse `benjello/openfisca-policy-app`.
+- **CEQ n'est plus qu'une vue** dans les apps : onglet « Incidence (méthode CEQ) », avec la réplication Banque mondiale
+  comme variante (rail `wb`). On retire « CEQ » des titres, des domaines, des unités et des clients Keycloak. La
+  bibliothèque `openfisca-ceq` garde son nom.
+- **Un identifiant par pays, celui des guides** (`tunisia`, `senegal`, `mali`, `cote-divoire`), utilisé pour le domaine
+  `lab-<pays>.tax-benefit.org`, le client Keycloak `lab-<pays>`, l'unité systemd `lab-<pays>`, le point d'entrée et
+  `POLICY_APP_COUNTRY`.
+- Demande envoyée à Emmanuel le 14/12 : `lab-senegal` (port 8810 proposé), puis `lab-tunisia` avec redirection depuis
+  `ceq-tunisie`, `lab-mali` et `lab-cote-divoire` plus tard. Question posée : un portail commun guides + labs sur
+  `tax-benefit.org`.
+- Chapeau commun aux deux orgs : un portail (option A), nom à choisir plus tard (pistes : Public Policy Commons, Atlas,
+  Toolkit). On ne fusionne pas les orgs, car les adresses GitHub Pages des guides casseraient.
+
+### Renommages à faire (dans l'ordre)
+
+1. Mettre les épinglages sur `public-policy-labs/openfisca-policy-app` (`pyproject.toml` l. 21 du moteur ; afrique-ouest
+   `pyproject.toml` l. 29 et `documentation/app-multipays.md` ; ceq-tunisie et ceq-tunisie-shiny `pyproject.toml` + `uv.lock`).
+2. Retirer « CEQ » des titres affichés (catalogues des adaptateurs : « CEQ Sénégal », etc.).
+3. Créer les dépôts pays dans `public-policy-labs` (`tunisia`, `senegal`, `mali`, `cote-divoire`) : adaptateur, vues pays,
+   configuration d'instance. Sénégal et Mali : `app.py` sorti d'afrique-ouest, qui reste dans l'org `openfisca` comme
+   fournisseur de données et de scénarios. Tunisie : `ceq-tunisie`.
+4. Dépôt `public-policy-labs/deploy`, repris de `ceq-tunisie-shiny/deploy/` et rendu générique (une instance par pays).
+5. Plus tard, en une PR mécanique pendant la migration Q1 : renommer le paquet `ceq_tunisie` (293 fichiers). Ne pas
+   renommer `ceq-tunisie-shiny`, qui sera archivé à la fin de la migration.

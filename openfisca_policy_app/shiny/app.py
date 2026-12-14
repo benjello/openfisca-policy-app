@@ -61,6 +61,9 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
 
     variants = {v: t(f"variant.{v}") for v in country.variants}
     concepts = {c.variable: t(c.label) for c in country.income_concepts}
+    ordered = list(concepts)
+    rank_label = concepts.get(country.rank_concept or (ordered[0] if ordered else ""), country.rank_concept)
+    welfare_label = concepts.get(country.welfare_concept or (ordered[-1] if ordered else ""), country.welfare_concept)
 
     sections = []
     for section in country.parameter_sections:
@@ -80,6 +83,9 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 ui.card(ui.card_header(t("heading.inequality")), ui.output_data_frame("baseline_inequality")),
                 col_widths=(6, 6)),
             ui.card(ui.card_header(t("heading.deciles", unit=unit)), figures.output_figure("baseline_deciles")),
+            ui.card(ui.card_header(t("heading.incidence", concept=rank_label)),
+                    ui.output_data_frame("baseline_incidence"),
+                    ui.p(t("text.incidence"), class_="text-muted small")),
         ),
         ui.nav_panel(
             t("tab.reform"),
@@ -93,6 +99,13 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 ui.card(ui.card_header(t("heading.aggregates")), ui.output_data_frame("reform_aggregates")),
                 ui.card(ui.card_header(t("heading.inequality")), ui.output_data_frame("reform_inequality")),
                 ui.card(ui.card_header(t("heading.deciles_delta", unit=unit)), figures.output_figure("reform_deciles")),
+                ui.card(ui.card_header(t("heading.winners", concept=rank_label)),
+                        ui.output_data_frame("reform_winners"),
+                        ui.p(t("text.winners", concept=welfare_label, currency=country.currency,
+                               tolerance=format_number(country.change_tolerance, language, 1)),
+                             class_="text-muted small")),
+                ui.card(ui.card_header(t("heading.progressivity")), ui.output_data_frame("reform_progressivity"),
+                        ui.p(t("text.progressivity", concept=rank_label), class_="text-muted small")),
                 ui.div(ui.download_button("download", t("button.download")),
                        ui.download_button("download_script", t("button.download_script")),
                        class_="d-flex gap-2"),
@@ -175,6 +188,18 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
         def deciles_plot(result, delta: bool):
             table = result.deciles_table(input.concept(), language)
             return figures.widget(figures.deciles(table, delta, language, x_title=t("column.decile")))
+
+        @render.data_frame
+        def baseline_incidence():
+            return display.incidence(baseline(), "baseline", language)
+
+        @render.data_frame
+        def reform_winners():
+            return display.winners(reform(), language)
+
+        @render.data_frame
+        def reform_progressivity():
+            return display.progressivity(reform(), language)
 
         @figures.render_figure
         def baseline_deciles():

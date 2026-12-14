@@ -63,3 +63,37 @@ def _short(value: float, language: str | None) -> str:
     if decimal in text:
         text = text.rstrip("0").rstrip(decimal)
     return text
+
+
+def incidence(result, simulation_name: str = "baseline", language: str | None = None) -> pd.DataFrame:
+    """Net incidence by decile (% of the ranking income), signed, two decimals."""
+    table = result.incidence_table(simulation_name, language)
+    if table.empty:
+        return table
+    out = table[[table.columns[0]]].copy()
+    for column in table.columns[1:]:
+        out[column] = [format_number(v, language, 2, sign=True) for v in table[column]]
+    return out
+
+
+def winners(result, language: str | None = None) -> pd.DataFrame:
+    """Shares of winners / losers / unchanged (one decimal) and mean change per capita (signed, no decimal)."""
+    table = result.winners_table(language)
+    if table.empty:
+        return table
+    out = table[[table.columns[0]]].copy()
+    for column in table.columns[1:4]:
+        out[column] = [format_number(v, language, 1) for v in table[column]]
+    out[table.columns[4]] = [format_number(v, language, 0, sign=True) for v in table[table.columns[4]]]
+    return out
+
+
+def progressivity(result, language: str | None = None) -> pd.DataFrame:
+    """Kakwani index of each instrument, baseline and reform (four decimals)."""
+    table = result.progressivity_table(language)
+    if table.empty:
+        return table
+    out = table[[table.columns[0]]].copy()
+    for column in table.columns[1:]:
+        out[column] = [format_number(v, language, 4) for v in table[column]]
+    return out

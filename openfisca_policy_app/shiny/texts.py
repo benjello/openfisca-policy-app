@@ -31,6 +31,16 @@ SHINY_CATALOG = Catalog({
         "heading.inequality": "Inégalités et pauvreté",
         "heading.deciles": "Revenu moyen par tête, par décile ({unit})",
         "heading.deciles_delta": "Variation du revenu moyen par tête, par décile ({unit})",
+        "heading.incidence": "Incidence nette par décile de « {concept} » (% du revenu)",
+        "heading.winners": "Gagnants et perdants par décile de « {concept} »",
+        "heading.progressivity": "Progressivité des instruments (indice de Kakwani)",
+        "text.incidence": ("Somme pondérée de l'instrument rapportée au revenu du décile ; positif pour une "
+                           "prestation, négatif pour un impôt. Personnes classées par revenu par tête, déciles de "
+                           "population."),
+        "text.winners": ("Gagnant ou perdant : variation de « {concept} » par tête supérieure à {tolerance} "
+                         "{currency} par an en valeur absolue."),
+        "text.progressivity": ("Kakwani positif = progressif (impôt : concentration moins Gini de « {concept} » ; "
+                               "prestation : Gini moins concentration)."),
         "about.country": "Pays",
         "about.currency": "Monnaie",
         "about.survey_year": "Année de l'enquête",
@@ -72,6 +82,15 @@ SHINY_CATALOG = Catalog({
         "heading.inequality": "Inequality and poverty",
         "heading.deciles": "Mean income per capita, by decile ({unit})",
         "heading.deciles_delta": "Change in mean income per capita, by decile ({unit})",
+        "heading.incidence": "Net incidence by decile of “{concept}” (% of income)",
+        "heading.winners": "Winners and losers by decile of “{concept}”",
+        "heading.progressivity": "Progressivity of the instruments (Kakwani index)",
+        "text.incidence": ("Weighted sum of the instrument over the income of the decile; positive for a benefit, "
+                           "negative for a tax. People ranked by income per capita, population deciles."),
+        "text.winners": ("Winner or loser: change in “{concept}” per capita above {tolerance} {currency} per year in "
+                         "absolute value."),
+        "text.progressivity": ("Positive Kakwani = progressive (tax: concentration minus Gini of “{concept}”; "
+                               "benefit: Gini minus concentration)."),
         "about.country": "Country",
         "about.currency": "Currency",
         "about.survey_year": "Survey year",

@@ -33,6 +33,7 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `variants` (0.2) | values of `Options.variant`, labels under `variant.<value>`; default `("reference",)` |
 | `parameter_sections` (0.2) | `ParameterSection(label, parameters)`: parameters, scales or nodes offered for editing; default none |
 | `warnings(options, language)` (0.2) | texts shown next to the results (conventions, model or data limits); default none |
+| `rank_concept`, `welfare_concept`, `change_tolerance`, `extended_statistics(scenario)` (0.3) | incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers; defaults: first concept ranks, last concept measures gains, 1 currency unit; return `{}` to opt out |
 
 Adapters are discovered through the entry-point group `openfisca_policy_app.countries`:
 

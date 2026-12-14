@@ -113,6 +113,12 @@ class Country(ABC):
     variants: tuple[str, ...] = ("reference",)
     #: Parameters an interface offers for editing, by section. Optional (0.2): empty means none offered.
     parameter_sections: tuple[ParameterSection, ...] = ()
+    #: Extended statistics (0.3): concept that ranks people into deciles (default: first income concept,
+    #: CEQ market income), concept whose change defines winners and losers (default: last income concept),
+    #: and the change per capita under which a person is unchanged (currency units per year).
+    rank_concept: str = ""
+    welfare_concept: str = ""
+    change_tolerance: float = 1.0
 
     # --- required -------------------------------------------------------------------------------
 
@@ -189,6 +195,28 @@ class Country(ABC):
                    for c in self.income_concepts}
         lines = {c.variable: c.poverty_line for c in self.income_concepts}
         return statistics.ceq_statistics(incomes, weight, people, lines)
+
+    def extended_statistics(self, scenario: Scenario) -> dict:
+        """Incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers
+        (:func:`statistics.extended_statistics`). Instruments are the aggregates of a fiscal group
+        (:data:`statistics.INCIDENCE_GROUPS`). ``scenario`` has a ``reform`` simulation or not (then the
+        reform equals the baseline). Return ``{}`` to opt out."""
+        if not self.income_concepts:
+            return {}
+        names = [BASELINE, REFORM if REFORM in scenario.simulations else BASELINE]
+        rank = self.rank_concept or self.income_concepts[0].variable
+        welfare = self.welfare_concept or self.income_concepts[-1].variable
+
+        def values(variable, name):
+            return self.household_values(scenario, variable, name)
+
+        instruments = {a.variable: (a.sign, values(a.variable, names[0]), values(a.variable, names[1]))
+                       for a in self.aggregates if a.group in statistics.INCIDENCE_GROUPS}
+        return statistics.extended_statistics(
+            values(rank, BASELINE), instruments, values(welfare, names[0]), values(welfare, names[1]),
+            {c.variable: values(c.variable, BASELINE) for c in self.income_concepts},
+            values(self.weights[self.household_entity], BASELINE), values(self.people_variable, BASELINE),
+            self.change_tolerance)
 
     def number_of_households(self, scenario: Scenario) -> int:
         return int(scenario.simulations[BASELINE].populations[self.household_entity].count)

@@ -88,6 +88,9 @@ class Country(ABC):
 
     #: Short code (``tn``, ``sn``) used by the registry and the deployment.
     code: str = ""
+    #: Entry-point name the adapter was loaded under (set by :func:`~openfisca_policy_app.engine.load_country`;
+    #: differs from :attr:`code`, e.g. ``senegal`` / ``sn``). Used by the reproduction script.
+    registry_name: str = ""
     #: Catalog key of the country name.
     name: str = "country.name"
     #: Currency symbol used in units (``DT``, ``FCFA``).

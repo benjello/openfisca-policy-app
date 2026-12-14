@@ -26,4 +26,5 @@ def load_country(name: str, language: str | None = None) -> Country:
         country = country()
     if not isinstance(country, Country):
         raise TypeError(f"entry point {name!r} does not give a Country: {type(country).__name__}")
+    country.registry_name = name
     return country

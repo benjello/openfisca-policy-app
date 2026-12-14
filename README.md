@@ -51,6 +51,17 @@ result = simulate(country, changes=changes)
 result.aggregates_table(language="en")
 ```
 
+## Reproducible export
+
+`Result.to_json()` carries a `provenance` block (registry name, dataset fingerprint, versions of the engine,
+of the adapter and of the legislation package used by the baseline simulation); it has no date, so the same
+request gives the same file. `Result.reproduction_script()` returns a self-contained Python script that
+loads the country by its registry name, rebuilds the options and changes, checks the dataset fingerprint and
+the cache key, simulates, and compares every aggregate to the exported value (relative tolerance 1e-9); it
+prints the versions that differ and exits with an error on any other difference. Limits: the script needs
+the adapter and its data installed; versions are distribution versions (an editable install is not
+identified by its commit); statistics (Gini, deciles) are not re-checked, only aggregates.
+
 Labels are never hard-coded: every displayed text is a catalog key (`fr` is the reference language;
 `Catalog.missing("en")` lists what is left to translate).
 
@@ -64,7 +75,7 @@ POLICY_APP_COUNTRY=senegal python -m openfisca_policy_app.shiny --port 8000
 
 Three tabs, built from the contract only: baseline (aggregates, Gini and poverty, mean income per capita by
 decile), reform (editor of `parameter_sections` at the survey year, validation, baseline / reform / delta,
-JSON export) and about (identity, data fingerprint, versions, warnings). A variant selector appears when the
+JSON export and reproduction script) and about (identity, data fingerprint, versions, warnings). A variant selector appears when the
 country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr` by default).
 
 Limits of 0.2: computations run in the server process, one at a time, with an in-memory cache of 8 results

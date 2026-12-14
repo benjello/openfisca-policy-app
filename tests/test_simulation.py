@@ -5,7 +5,7 @@ import pytest
 from openfisca_ceq.tools import statistics as ceq
 
 from openfisca_policy_app.engine import Options, Scenario, simulate
-from tests.fake_country import build_simulation, reference_system
+from tests.fake_country import FakeCountry, build_simulation, reference_system
 
 
 def household_frame(country, system, period):
@@ -97,3 +97,41 @@ def test_a_country_must_build_the_reform_simulation(country):
     country.build_scenario = baseline_only
     with pytest.raises(RuntimeError, match="no 'reform' simulation"):
         simulate(country, changes={"taxes.vat.rate": 0.2})
+
+
+def test_export_carries_the_provenance(country):
+    data = simulate(country, changes={"taxes.vat.rate": 0.2}).to_dict()
+    provenance = data["provenance"]
+    assert provenance["registry_name"] == "" and provenance["dataset"] == ""
+    assert {"openfisca-core", "openfisca-policy-app"} <= set(provenance["versions"])
+
+
+def reproduce(script, monkeypatch, country, capsys):
+    import openfisca_policy_app.engine as engine
+
+    monkeypatch.setattr(engine, "load_country", lambda name: country)
+    namespace = {"__name__": "__main__"}
+    exec(compile(script, "reproduction.py", "exec"), namespace)
+    return capsys.readouterr()
+
+
+def test_reproduction_script_recomputes_and_checks(country, monkeypatch, capsys):
+    country.registry_name = "fake"
+    result = simulate(country, changes={"taxes.vat.rate": 0.2})
+    script = result.reproduction_script()
+    assert "COUNTRY = 'fake'" in script and result.cache_key in script
+    out = reproduce(script, monkeypatch, FakeCountry(), capsys)
+    assert out.out.startswith("reproduced: 8 aggregates") and out.err == ""
+
+
+def test_reproduction_script_refuses_other_results(country, monkeypatch, capsys):
+    result = simulate(country, changes={"taxes.vat.rate": 0.2})
+    script = result.reproduction_script()
+    assert "COUNTRY = 'xx'" in script          # not loaded by the registry: falls back to the code
+    tampered = script.replace(repr(result.aggregates_reform["value_added_tax"]),
+                              repr(result.aggregates_reform["value_added_tax"] * 1.001))
+    with pytest.raises(SystemExit, match="1 aggregate"):
+        reproduce(tampered, monkeypatch, FakeCountry(), capsys)
+    other = script.replace("0.2}", "0.21}", 1)
+    with pytest.raises(SystemExit, match="other request"):
+        reproduce(other, monkeypatch, FakeCountry(), capsys)

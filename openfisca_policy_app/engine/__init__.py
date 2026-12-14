@@ -12,6 +12,7 @@ from openfisca_policy_app.engine.country import (
     Scenario,
 )
 from openfisca_policy_app.engine.i18n import ENGINE_CATALOG, Catalog
+from openfisca_policy_app.engine.provenance import provenance, reproduction_script, versions
 from openfisca_policy_app.engine.reform import (
     NeutralReform,
     ParameterNotFound,
@@ -32,5 +33,6 @@ __all__ = [
     "NeutralReform", "Options", "ParameterNotFound", "ParameterSection", "Result", "ResultCache",
     "ScaleNotReducible", "Scenario",
     "available_countries", "cache_key", "ceq_statistics", "is_scale", "load_country", "parameter_node",
-    "prepare_copy", "prior_law_changes", "reform_class", "simulate", "validate",
+    "prepare_copy", "prior_law_changes", "provenance", "reform_class", "reproduction_script", "simulate", "validate",
+    "versions",
 ]

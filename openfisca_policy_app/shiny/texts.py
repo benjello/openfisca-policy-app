@@ -13,6 +13,10 @@ SHINY_CATALOG = Catalog({
         "button.simulate": "Simuler",
         "button.reset": "Revenir au droit",
         "button.download": "Exporter le résultat (JSON)",
+        "button.download_script": "Exporter le script de reproduction (Python)",
+        "text.download_script": ("Le script recalcule ce résultat avec les mêmes options et modifications, "
+                                 "puis vérifie la clé, l'empreinte des données et chaque agrégat ; "
+                                 "il signale les versions qui diffèrent. Il suppose le pays et ses données installés."),
         "text.baseline_intro": ("Législation de {year} appliquée aux données de l'enquête {survey_year}, sans réforme. "
                                 "Montants en millions de {currency} par an."),
         "text.no_change": "Aucun paramètre modifié : la réforme est égale à la référence.",
@@ -49,6 +53,10 @@ SHINY_CATALOG = Catalog({
         "button.simulate": "Simulate",
         "button.reset": "Back to the law",
         "button.download": "Export the result (JSON)",
+        "button.download_script": "Export the reproduction script (Python)",
+        "text.download_script": ("The script recomputes this result with the same options and changes, then checks "
+                                 "the key, the data fingerprint and every aggregate; it reports the versions that "
+                                 "differ. It assumes the country and its data are installed."),
         "text.baseline_intro": ("Legislation of {year} applied to the {survey_year} survey data, without reform. "
                                 "Amounts in millions of {currency} per year."),
         "text.no_change": "No parameter changed: the reform equals the baseline.",

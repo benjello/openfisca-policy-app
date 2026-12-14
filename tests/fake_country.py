@@ -13,7 +13,7 @@ from openfisca_core.parameters import ParameterNode
 from openfisca_core.simulations import SimulationBuilder
 from openfisca_core.taxbenefitsystems import TaxBenefitSystem
 
-from openfisca_policy_app.engine import Aggregate, Catalog, Country, IncomeConcept, Scenario
+from openfisca_policy_app.engine import Aggregate, Catalog, Country, IncomeConcept, ParameterSection, Scenario
 
 YEAR_ = 2024
 
@@ -179,12 +179,18 @@ class FakeCountry(Country):
         IncomeConcept("consumable_income", "concept.consumable_income"),
     )
     weights = {"household": "household_weight"}
+    parameter_sections = (
+        ParameterSection("section.taxes", ("taxes.income_tax", "taxes.vat.rate")),
+        ParameterSection("section.benefits", ("benefits",)),
+    )
     catalog = Catalog({
-        "fr": {"country.name": "Pays factice", "aggregate.income_tax": "Impôt sur le revenu",
+        "fr": {"country.name": "Pays factice", "section.taxes": "Impôts", "section.benefits": "Prestations",
+               "aggregate.income_tax": "Impôt sur le revenu",
                "aggregate.vat": "TVA", "aggregate.basic_income": "Revenu de base",
                "aggregate.disposable_income": "Revenu disponible", "concept.market_income": "Revenu de marché",
                "concept.disposable_income": "Revenu disponible", "concept.consumable_income": "Revenu consommable"},
-        "en": {"country.name": "Fake country", "aggregate.income_tax": "Income tax", "aggregate.vat": "VAT",
+        "en": {"country.name": "Fake country", "section.taxes": "Taxes", "section.benefits": "Benefits",
+               "aggregate.income_tax": "Income tax", "aggregate.vat": "VAT",
                "aggregate.basic_income": "Basic income", "aggregate.disposable_income": "Disposable income",
                "concept.market_income": "Market income", "concept.disposable_income": "Disposable income"},
     })

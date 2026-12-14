@@ -10,10 +10,11 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
-Version 0.1.1: `openfisca_policy_app.engine` (no user interface). 0.1.1 adds `ScaleNotReducible`, a
-structured `ValueError` (fields and catalog key) raised by `prior_law_changes`; its English message is unchanged. The generic Shiny interface comes in a
-later step. The first adapter is Tunisia (`ceq-tunisie`); West African adapters follow
-(`openfisca-ceq-afrique-ouest`).
+Version 0.2.0: `openfisca_policy_app.engine` and a first generic Shiny interface,
+`openfisca_policy_app.shiny` (optional extra `shiny`). 0.2.0 adds three optional members to the contract
+(`variants`, `parameter_sections`, `warnings`), all with defaults, so 0.1 adapters keep working. 0.1.1 added
+`ScaleNotReducible`, a structured `ValueError` (fields and catalog key) raised by `prior_law_changes`.
+Adapters: Tunisia (`ceq-tunisie`), Senegal and Mali (`openfisca-ceq-afrique-ouest`).
 
 ## Contract
 
@@ -29,6 +30,9 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `reference_system()` | reference tax-benefit system (abstract) |
 | `build_scenario(options, reform)` | `Scenario` with `baseline`, plus `reform` when a reform class is given (abstract) |
 | `cache_content`, `data_fingerprint`, `aggregate`, `household_values`, `statistics` | generic defaults, overridable |
+| `variants` (0.2) | values of `Options.variant`, labels under `variant.<value>`; default `("reference",)` |
+| `parameter_sections` (0.2) | `ParameterSection(label, parameters)`: parameters, scales or nodes offered for editing; default none |
+| `warnings(options, language)` (0.2) | texts shown next to the results (conventions, model or data limits); default none |
 
 Adapters are discovered through the entry-point group `openfisca_policy_app.countries`:
 
@@ -49,6 +53,25 @@ result.aggregates_table(language="en")
 
 Labels are never hard-coded: every displayed text is a catalog key (`fr` is the reference language;
 `Catalog.missing("en")` lists what is left to translate).
+
+## Generic interface
+
+```sh
+pip install "openfisca-policy-app[shiny]"
+POLICY_APP_COUNTRY=senegal python -m openfisca_policy_app.shiny --port 8000
+# or: POLICY_APP_COUNTRY=senegal shiny run openfisca_policy_app.shiny.app:app
+```
+
+Three tabs, built from the contract only: baseline (aggregates, Gini and poverty, mean income per capita by
+decile), reform (editor of `parameter_sections` at the survey year, validation, baseline / reform / delta,
+JSON export) and about (identity, data fingerprint, versions, warnings). A variant selector appears when the
+country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr` by default).
+
+Limits of 0.2: computations run in the server process, one at a time, with an in-memory cache of 8 results
+(no background worker, no pre-warming); the editable values are read on `reference_system()` at the survey
+year whatever the variant; rates are shown in percent only when their unit is a rate unit (scale rates
+without a unit are assumed to be rates); no typical households, cascade or projection (country-specific
+hooks still to design).
 
 ## Development
 

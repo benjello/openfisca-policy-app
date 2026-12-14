@@ -8,6 +8,7 @@ from openfisca_policy_app.engine.country import (
     Country,
     IncomeConcept,
     Options,
+    ParameterSection,
     Scenario,
 )
 from openfisca_policy_app.engine.i18n import ENGINE_CATALOG, Catalog
@@ -28,7 +29,8 @@ from openfisca_policy_app.engine.validation import validate
 
 __all__ = [
     "BASELINE", "ENGINE_CATALOG", "REFORM", "Aggregate", "Catalog", "Country", "IncomeConcept",
-    "NeutralReform", "Options", "ParameterNotFound", "Result", "ResultCache", "ScaleNotReducible", "Scenario",
+    "NeutralReform", "Options", "ParameterNotFound", "ParameterSection", "Result", "ResultCache",
+    "ScaleNotReducible", "Scenario",
     "available_countries", "cache_key", "ceq_statistics", "is_scale", "load_country", "parameter_node",
     "prepare_copy", "prior_law_changes", "reform_class", "simulate", "validate",
 ]

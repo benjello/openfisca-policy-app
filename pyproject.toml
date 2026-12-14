@@ -1,7 +1,7 @@
 [project]
 name = "openfisca-policy-app"
-version = "0.1.1"
-description = "Generic engine (and, later, interface) for country policy-simulation apps built on OpenFisca and openfisca-ceq."
+version = "0.2.0"
+description = "Generic engine and Shiny interface for country policy-simulation apps built on OpenFisca and openfisca-ceq."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.11"
@@ -13,11 +13,15 @@ dependencies = [
     "pandas",
 ]
 
+[project.optional-dependencies]
+# Generic interface (openfisca_policy_app.shiny.app); the engine does not need it.
+shiny = ["shiny>=1.0", "matplotlib"]
+
 [project.urls]
 Repository = "https://github.com/benjello/openfisca-policy-app"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "shiny>=1.0", "matplotlib"]
 
 [build-system]
 requires = ["hatchling"]

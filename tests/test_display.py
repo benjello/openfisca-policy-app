@@ -32,3 +32,17 @@ def test_changes_are_listed_by_label_in_displayed_units(country):
     lines = display.change_lines({"taxes.vat.rate": 0.2, "unknown.path": 1.5}, fields, "fr")
     assert lines[0].endswith("\u00a0: 18 → 20") and "(%)" in lines[0]
     assert lines[1] == "unknown.path = 1,5"
+
+
+def test_decile_figures_use_the_language_separators(country):
+    import pytest
+
+    pytest.importorskip("shinywidgets")
+    from openfisca_policy_app.shiny import figures
+
+    result = simulate(country, changes={"taxes.vat.rate": 0.2})
+    fig = figures.deciles(result.deciles_table("consumable_income", "fr"), delta=True, language="fr")
+    assert fig.layout.separators == ",\u202f" and len(fig.data[0].y) == 10
+    assert set(fig.data[0].marker.color) == {figures.DELTA_COLORS[False]}       # VAT up: every decile loses
+    assert figures.separators("en") == ".,"
+    assert (figures.BUNDLE_FOLDER / "widgetbundle.js").exists()

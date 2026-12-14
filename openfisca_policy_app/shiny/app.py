@@ -16,14 +16,9 @@ from __future__ import annotations
 import dataclasses
 import os
 
-import matplotlib
+from shiny import App, reactive, render, ui
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import matplotlib.ticker  # noqa: E402
-from shiny import App, reactive, render, ui  # noqa: E402
-
-from openfisca_policy_app.engine import (  # noqa: E402
+from openfisca_policy_app.engine import (
     Country,
     ResultCache,
     cache_key,
@@ -32,10 +27,10 @@ from openfisca_policy_app.engine import (  # noqa: E402
     validate,
     versions,
 )
-from openfisca_policy_app.engine.formatting import format_number  # noqa: E402
-from openfisca_policy_app.engine.provenance import script_filename  # noqa: E402
-from openfisca_policy_app.shiny import display, params  # noqa: E402
-from openfisca_policy_app.shiny.texts import interface_texts  # noqa: E402
+from openfisca_policy_app.engine.formatting import format_number
+from openfisca_policy_app.engine.provenance import script_filename
+from openfisca_policy_app.shiny import display, figures, params
+from openfisca_policy_app.shiny.texts import interface_texts
 
 COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE"
 
@@ -84,7 +79,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 ui.card(ui.card_header(t("heading.aggregates")), ui.output_data_frame("baseline_aggregates")),
                 ui.card(ui.card_header(t("heading.inequality")), ui.output_data_frame("baseline_inequality")),
                 col_widths=(6, 6)),
-            ui.card(ui.card_header(t("heading.deciles", unit=unit)), ui.output_plot("baseline_deciles")),
+            ui.card(ui.card_header(t("heading.deciles", unit=unit)), figures.output_figure("baseline_deciles")),
         ),
         ui.nav_panel(
             t("tab.reform"),
@@ -97,7 +92,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 ui.output_ui("reform_status"),
                 ui.card(ui.card_header(t("heading.aggregates")), ui.output_data_frame("reform_aggregates")),
                 ui.card(ui.card_header(t("heading.inequality")), ui.output_data_frame("reform_inequality")),
-                ui.card(ui.card_header(t("heading.deciles_delta", unit=unit)), ui.output_plot("reform_deciles")),
+                ui.card(ui.card_header(t("heading.deciles_delta", unit=unit)), figures.output_figure("reform_deciles")),
                 ui.div(ui.download_button("download", t("button.download")),
                        ui.download_button("download_script", t("button.download_script")),
                        class_="d-flex gap-2"),
@@ -179,21 +174,9 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
 
         def deciles_plot(result, delta: bool):
             table = result.deciles_table(input.concept(), language)
-            figure, axis = plt.subplots(figsize=(9, 3.5))
-            labels = table.iloc[:, 0].astype(str)
-            if delta:
-                axis.bar(labels, table.iloc[:, 3], color="#c0504d")
-                axis.axhline(0, color="black", linewidth=0.8)
-            else:
-                axis.bar(labels, table.iloc[:, 1], color="#4f81bd")
-            axis.set_xlabel(t("column.decile"))
-            axis.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
-                lambda value, _: format_number(value, language)))
-            axis.spines[["top", "right"]].set_visible(False)
-            figure.tight_layout()
-            return figure
+            return figures.widget(figures.deciles(table, delta, language, x_title=t("column.decile")))
 
-        @render.plot
+        @figures.render_figure
         def baseline_deciles():
             return deciles_plot(baseline(), delta=False)
 
@@ -222,7 +205,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
         def reform_inequality():
             return display.inequality(reform(), language)
 
-        @render.plot
+        @figures.render_figure
         def reform_deciles():
             return deciles_plot(reform(), delta=True)
 
@@ -249,7 +232,7 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 ui.h5(t("text.warnings")),
                 ui.tags.ul(*[ui.tags.li(w) for w in items]) if items else ui.p(t("text.no_warnings")))
 
-    return App(app_ui, server)
+    return App(app_ui, server, static_assets=figures.static_assets())
 
 
 def __getattr__(name):

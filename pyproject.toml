@@ -15,13 +15,13 @@ dependencies = [
 
 [project.optional-dependencies]
 # Generic interface (openfisca_policy_app.shiny.app); the engine does not need it.
-shiny = ["shiny>=1.0", "matplotlib"]
+shiny = ["shiny>=1.0", "plotly>=6", "shinywidgets>=1.0"]
 
 [project.urls]
 Repository = "https://github.com/benjello/openfisca-policy-app"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6", "shiny>=1.0", "matplotlib"]
+dev = ["pytest>=8", "ruff>=0.6", "shiny>=1.0", "plotly>=6", "shinywidgets>=1.0"]
 
 [build-system]
 requires = ["hatchling"]

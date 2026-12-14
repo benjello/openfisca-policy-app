@@ -73,6 +73,9 @@ year whatever the variant; rates are shown in percent only when their unit is a 
 without a unit are assumed to be rates); no typical households, cascade or projection (country-specific
 hooks still to design).
 
+What is missing compared with PolicyEngine, and in which order to catch up (in French):
+[`docs/a-rattraper-policyengine.md`](docs/a-rattraper-policyengine.md).
+
 ## Development
 
 ```sh

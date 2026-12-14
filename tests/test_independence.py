@@ -5,14 +5,19 @@ import subprocess
 import sys
 
 PACKAGE = pathlib.Path(__file__).parents[1] / "openfisca_policy_app"
-FORBIDDEN = ("ceq_tunisie", "openfisca_tunisia", "openfisca_ceq_afrique_ouest", "shiny")
+COUNTRIES = ("ceq_tunisie", "openfisca_tunisia", "openfisca_ceq_afrique_ouest")
+FORBIDDEN = (*COUNTRIES, "shiny")
 
 
-def test_no_country_or_interface_import_in_the_engine():
+def _imports(path):
+    return [line for line in path.read_text().splitlines() if line.lstrip().startswith(("import ", "from "))]
+
+
+def test_no_country_import_anywhere_and_no_interface_import_in_the_engine():
     for path in PACKAGE.rglob("*.py"):
-        lines = [line for line in path.read_text().splitlines() if line.lstrip().startswith(("import ", "from "))]
-        for name in FORBIDDEN:
-            assert not any(name in line for line in lines), f"{path}: imports {name}"
+        names = FORBIDDEN if "engine" in path.relative_to(PACKAGE).parts else COUNTRIES
+        for name in names:
+            assert not any(name in line for line in _imports(path)), f"{path}: imports {name}"
 
 
 def test_importing_the_engine_loads_no_country():

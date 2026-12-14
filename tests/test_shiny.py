@@ -1,0 +1,68 @@
+"""Generic interface: editable fields (no Shiny needed) and app construction on the fake country."""
+
+import pytest
+
+from openfisca_policy_app.engine import Options, validate
+from openfisca_policy_app.shiny import params
+from openfisca_policy_app.shiny.texts import SHINY_CATALOG, interface_texts
+
+
+def test_contract_optional_hooks_have_defaults(country):
+    assert country.variants == ("reference",)
+    assert country.warnings(Options()) == []
+
+
+def test_fields_read_at_the_survey_year(country):
+    fields = params.fields(country, country.reference_system(), 2024, "fr", interface_texts(country))
+    by_path = {f.path: f for f in fields}
+    assert list(by_path) == [
+        "taxes.income_tax.brackets[0].threshold", "taxes.income_tax.brackets[0].rate",
+        "taxes.income_tax.brackets[1].threshold", "taxes.income_tax.brackets[1].rate",
+        "taxes.income_tax.brackets[2].threshold", "taxes.income_tax.brackets[2].rate",
+        "taxes.vat.rate", "benefits.basic_income", "benefits.income_ceiling"]
+    assert by_path["taxes.income_tax.brackets[1].threshold"].value == 6000
+    assert by_path["taxes.income_tax.brackets[2].rate"].displayed == pytest.approx(35)
+    assert by_path["taxes.vat.rate"].percent and by_path["taxes.vat.rate"].label.endswith("(%)")
+    assert not by_path["benefits.basic_income"].percent and by_path["benefits.basic_income"].value == 700
+    assert by_path["taxes.income_tax.brackets[1].rate"].label == "income tax — tranche 2 : taux (%)"
+    assert len({f.id for f in fields}) == len(fields)
+
+
+def test_changes_only_what_differs_and_validates(country):
+    system = country.reference_system()
+    fields = params.fields(country, system, 2024)
+    shown = {f.id: f.displayed for f in fields}
+    assert params.changes(fields, shown) == {}
+    vat = next(f for f in fields if f.path == "taxes.vat.rate")
+    shown[vat.id] = 20
+    shown[next(f for f in fields if f.path == "benefits.basic_income").id] = None
+    changes = params.changes(fields, shown)
+    assert changes == {"taxes.vat.rate": pytest.approx(0.20)}
+    assert validate(changes, system, 2024) == []
+
+
+def test_interface_catalog_complete_in_english():
+    assert SHINY_CATALOG.missing("en") == []
+
+
+def test_app_builds_without_naming_a_country(country):
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import create_app
+
+    app = create_app(country, "fr")
+    html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
+    assert "CEQ Pays factice" in html
+    assert params.field_id("taxes.vat.rate") in html
+
+
+def test_every_interface_key_is_in_the_catalogs():
+    import pathlib
+    import re
+
+    from openfisca_policy_app.engine import ENGINE_CATALOG
+
+    source = (pathlib.Path(__file__).parents[1] / "openfisca_policy_app" / "shiny" / "app.py").read_text()
+    keys = set(re.findall(r'\bt\("([a-z_]+\.[a-z_]+)"', source))
+    assert keys, "no key found"
+    known = SHINY_CATALOG.keys() | ENGINE_CATALOG.keys()
+    assert sorted(keys - known) == []

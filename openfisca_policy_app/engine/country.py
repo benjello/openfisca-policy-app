@@ -50,6 +50,16 @@ class IncomeConcept:
 
 
 @dataclass(frozen=True)
+class ParameterSection:
+    """A group of editable parameters shown together by an interface: ``label`` is a catalog key;
+    ``parameters`` are dotted paths of parameters, scales or nodes (a node stands for its scalar and scale
+    descendants that have a value at the simulated year)."""
+
+    label: str
+    parameters: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Options:
     """Base options of a simulation request. Countries subclass it (frozen dataclass) to add their own
     fields; :meth:`to_dict` feeds the cache key and the exported result."""
@@ -95,6 +105,11 @@ class Country(ABC):
     #: Country texts (merged over the engine catalog).
     catalog: Catalog = Catalog({})
     options_class: type[Options] = Options
+    #: Values accepted by ``Options.variant`` (catalog key of each label: ``variant.<value>``), first =
+    #: default. Optional (0.2): a country with one variant keeps the default.
+    variants: tuple[str, ...] = ("reference",)
+    #: Parameters an interface offers for editing, by section. Optional (0.2): empty means none offered.
+    parameter_sections: tuple[ParameterSection, ...] = ()
 
     # --- required -------------------------------------------------------------------------------
 
@@ -125,6 +140,11 @@ class Country(ABC):
         """What the cache key hashes (see :func:`openfisca_policy_app.engine.cache.cache_key`)."""
         return {"options": options.to_dict(), "changes": sorted(changes.items()),
                 "dataset": self.data_fingerprint(options)}
+
+    def warnings(self, options: Options, language: str | None = None) -> list[str]:
+        """Texts an interface must show next to the results of ``options`` (conventions that are not law,
+        missing parts of the model, data limits). Optional (0.2): none by default."""
+        return []
 
     def texts(self) -> Catalog:
         return ENGINE_CATALOG.merged(self.catalog)

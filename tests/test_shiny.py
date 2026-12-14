@@ -51,7 +51,7 @@ def test_app_builds_without_naming_a_country(country):
 
     app = create_app(country, "fr")
     html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
-    assert "CEQ Pays factice" in html
+    assert "Public Policy Lab — Pays factice" in html
     assert params.field_id("taxes.vat.rate") in html
 
 

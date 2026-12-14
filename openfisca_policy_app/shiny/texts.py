@@ -4,7 +4,7 @@ from openfisca_policy_app.engine.i18n import ENGINE_CATALOG, Catalog
 
 SHINY_CATALOG = Catalog({
     "fr": {
-        "app.title": "CEQ {country}",
+        "app.title": "Public Policy Lab — {country}",
         "tab.baseline": "Référence",
         "tab.reform": "Simuler une réforme",
         "tab.about": "À propos",
@@ -55,7 +55,7 @@ SHINY_CATALOG = Catalog({
         "param.percent": "{label} (%)",
     },
     "en": {
-        "app.title": "CEQ {country}",
+        "app.title": "Public Policy Lab — {country}",
         "tab.baseline": "Baseline",
         "tab.reform": "Simulate a reform",
         "tab.about": "About",

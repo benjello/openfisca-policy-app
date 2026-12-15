@@ -29,7 +29,8 @@ from openfisca_policy_app.engine import (
 )
 from openfisca_policy_app.engine.formatting import format_number
 from openfisca_policy_app.engine.provenance import script_filename
-from openfisca_policy_app.shiny import display, figures, params
+from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params
+from openfisca_policy_app.shiny.panels import Panel, checked, country_panels
 from openfisca_policy_app.shiny.texts import interface_texts
 
 COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE"
@@ -41,11 +42,17 @@ def _input_value(value: float) -> float | int:
     return int(value) if value == int(value) else value
 
 
-def create_app(country: Country | None = None, language: str | None = None) -> App:
-    """Shiny app of ``country`` (default: the entry point named by ``POLICY_APP_COUNTRY``)."""
+def create_app(country: Country | None = None, language: str | None = None,
+               extra_panels: list[Panel] | None = None) -> App:
+    """Shiny app of ``country`` (default: the entry point named by ``POLICY_APP_COUNTRY``).
+
+    ``extra_panels``: navigation items of the country, inserted before « About
+    (:mod:`openfisca_policy_app.shiny.panels`); default: the adapter's ``extra_panels(language)`` if any.
+    """
     language = language or os.environ.get(LANGUAGE_VARIABLE) or "fr"
     if country is None:
         country = load_country(os.environ[COUNTRY_VARIABLE], language=language)
+    panels = checked(country_panels(country, language) if extra_panels is None else extra_panels)
     texts = interface_texts(country)
 
     def t(key, /, **values):
@@ -112,16 +119,26 @@ def create_app(country: Country | None = None, language: str | None = None) -> A
                 ui.p(t("text.download_script"), class_="text-muted small"),
             ),
         ),
+        *[panel.nav for panel in panels],
         ui.nav_panel(t("tab.about"), ui.output_ui("about")),
+        ui.nav_spacer(),
+        ui.nav_control(ui.div(ui.input_dark_mode(id="mode"), class_="suite-reglages")),
         sidebar=ui.sidebar(
             ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant),
             ui.input_select("concept", t("input.concept"), concepts),
             open="always" if len(variants) > 1 else "desktop", width=320),
-        title=t("app.title", country=country_name),
+        # Header of the suite (brand + context), as in tbs-explorer; style sheet of the suite (SUITE_CSS).
+        title=ui.div(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
+                     class_="entete"),
+        window_title=t("app.title", country=country_name),
+        header=ui.head_content(ui.include_css(SUITE_CSS)),
         id="tabs",
     )
 
     def server(input, output, session):
+        for panel in panels:
+            if panel.server is not None:
+                panel.server(input, output, session)
         submitted = reactive.value({})
         errors = reactive.value([])
 

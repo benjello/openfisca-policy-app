@@ -1,0 +1,134 @@
+/* Public Policy Lab — feuille commune de la suite (interface générique d'openfisca-policy-app, ceq-tunisie-shiny,
+   tbs-explorer). Jetons et règles repris de tbs-explorer (tbs_explorer/www/style.css, « maquette C ») ;
+   modes clair et sombre (attribut data-bs-theme posé par ui.input_dark_mode).
+   Rien de propre à une app ici : une app la lit depuis le paquet (openfisca_policy_app.shiny.SUITE_CSS) et met
+   ses propres règles dans une feuille à elle, chargée après. */
+
+:root,
+[data-bs-theme="light"] {
+  --tbs-papier: #fbfaf7;
+  --tbs-panneau: #f3f1ec;
+  --tbs-trait: #e2ddd3;
+  --tbs-grille: #e6e1d6;
+  --tbs-texte-doux: #7a7368;
+  --tbs-lien: #9a4d00;
+  --tbs-badge: #f0ece4;
+  --tbs-badge-texte: #5c554b;
+  --tbs-val: #e3f1e6;
+  --tbs-val-texte: #265c33;
+  --tbs-code: #f7f5f0;
+  /* Teintes d'encart (palette Okabe-Ito, comme les contrôles de santé de tbs-explorer) */
+  --suite-bleu: #0072B2;
+  --suite-vert: #009E73;
+  --suite-orange: #E69F00;
+  --suite-vermillon: #D55E00;
+  --suite-pourpre: #CC79A7;
+}
+
+[data-bs-theme="dark"] {
+  --tbs-papier: #1a1c1f;
+  --tbs-panneau: #212428;
+  --tbs-trait: #33373d;
+  --tbs-grille: #2a2d32;
+  --tbs-texte-doux: #9aa1a9;
+  --tbs-lien: #f0a35e;
+  --tbs-badge: #2c3036;
+  --tbs-badge-texte: #c9ced4;
+  --tbs-val: #1d3a27;
+  --tbs-val-texte: #a6e3b8;
+  --tbs-code: #0d1117;
+}
+
+/* --- Page et barre de navigation ------------------------------------------------------ */
+body { background: var(--tbs-papier); }
+.navbar {
+  background: var(--bs-body-bg) !important;
+  border-bottom: 1px solid var(--tbs-trait);
+}
+.navbar .nav-link { font-size: 0.92rem; }
+.navbar .nav-link.active { font-weight: 600; }
+
+/* En-tête : marque + contexte (même motif que tbs-explorer) */
+.entete { display: flex; align-items: baseline; gap: 10px; }
+.entete .marque { font-weight: 650; font-size: 1.1rem; color: var(--bs-body-color); }
+.entete .contexte { color: var(--tbs-texte-doux); font-size: 0.85rem; font-weight: 400; }
+.navbar-brand { margin-right: 1.5rem; }
+.suite-reglages { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; }
+.suite-reglages .form-check, .suite-reglages .shiny-input-container { margin-bottom: 0; }
+.suite-reglages .shiny-input-container { width: auto; }
+
+/* --- Panneau latéral et accordéons ---------------------------------------------------- */
+.bslib-sidebar-layout > .sidebar { background: var(--tbs-panneau); font-size: 0.9rem; }
+.sidebar .accordion { --bs-accordion-bg: transparent; --bs-accordion-btn-padding-y: 0.5rem; }
+.sidebar .accordion-button { font-weight: 600; font-size: 0.9rem; }
+.sidebar .card { background: var(--bs-body-bg); }
+.accordion { --bs-accordion-border-color: var(--tbs-trait); }
+.accordion-button { font-weight: 600; font-size: 0.92rem; }
+
+/* --- Cartes -------------------------------------------------------------------------- */
+.card {
+  --bs-card-border-color: var(--tbs-trait);
+  --bs-card-cap-bg: var(--tbs-panneau);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.card-header {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+.nav-underline .nav-link, .card-header-tabs .nav-link { font-size: 0.9rem; }
+
+/* Chiffres clés (value boxes) */
+.bslib-value-box {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--tbs-trait);
+}
+.bslib-value-box .value-box-title {
+  color: var(--tbs-texte-doux);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bslib-value-box .value-box-value { font-weight: 650; }
+
+/* --- Encarts (bandeaux de provenance) : liseré de couleur à gauche, comme .controle ---- */
+.encart {
+  --teinte: var(--suite-bleu);
+  padding: 0.6rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  border: 1px solid var(--tbs-trait);
+  border-left: 4px solid var(--teinte);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--teinte) 7%, var(--bs-body-bg));
+  color: var(--bs-body-color);
+}
+.encart p:last-child { margin-bottom: 0; }
+.encart .encart-date { font-size: 0.8rem; color: var(--tbs-texte-doux); }
+
+/* --- Pastilles ----------------------------------------------------------------------- */
+.badge-tbs { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--tbs-badge); color: var(--tbs-badge-texte); }
+
+/* --- Liens, code, aide ---------------------------------------------------------------- */
+main a:not(.btn):not(.nav-link), .tab-content a:not(.btn):not(.nav-link) { color: var(--tbs-lien); text-decoration: none; }
+main a:not(.btn):not(.nav-link):hover, .tab-content a:not(.btn):not(.nav-link):hover { text-decoration: underline; }
+code { color: var(--tbs-badge-texte); background: var(--tbs-badge); padding: 0 4px; border-radius: 4px; font-size: 0.85em; }
+.aide { color: var(--tbs-texte-doux); font-size: 0.8rem; font-style: italic; }
+.markdown table, .card-body > table { font-size: 0.88rem; }
+
+/* --- Figures plotly : fond transparent (voir figures.py), textes et grilles suivent le thème ------- */
+[data-bs-theme="dark"] .js-plotly-plot :is(.xaxislayer-above, .yaxislayer-above, .infolayer, .bartext, .textpoint) text,
+[data-bs-theme="dark"] .js-plotly-plot text.bartext,
+[data-bs-theme="dark"] .js-plotly-plot g[class*="tick"] text,
+[data-bs-theme="dark"] .js-plotly-plot .annotation-text {
+  fill: var(--bs-body-color) !important;
+}
+[data-bs-theme="dark"] .js-plotly-plot .gridlayer path { stroke: var(--tbs-grille) !important; }
+[data-bs-theme="dark"] .js-plotly-plot .zerolinelayer path { stroke: var(--tbs-trait) !important; }
+[data-bs-theme="dark"] .js-plotly-plot .legend .bg { fill: transparent !important; }
+[data-bs-theme="dark"] .js-plotly-plot .modebar-btn path { fill: var(--tbs-texte-doux) !important; }
+
+/* Images statiques (matplotlib) : gardent leur fond blanc, encadrées en mode sombre */
+[data-bs-theme="dark"] .tab-content img { border-radius: 6px; }

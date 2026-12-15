@@ -44,6 +44,12 @@ body { background: var(--tbs-papier); }
 .navbar {
   background: var(--bs-body-bg) !important;
   border-bottom: 1px solid var(--tbs-trait);
+  /* Liens lisibles dans les deux modes (bslib garde sinon les teintes claires de navbar-default en sombre) */
+  --bs-navbar-color: var(--tbs-texte-doux);
+  --bs-navbar-hover-color: var(--bs-body-color);
+  --bs-navbar-active-color: var(--bs-body-color);
+  --bs-navbar-brand-color: var(--bs-body-color);
+  --bs-navbar-brand-hover-color: var(--bs-body-color);
 }
 .navbar .nav-link { font-size: 0.92rem; }
 .navbar .nav-link.active { font-weight: 600; }

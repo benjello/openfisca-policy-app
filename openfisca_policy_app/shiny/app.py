@@ -6,14 +6,19 @@ concepts, variants, parameter sections, warnings and catalog. Nothing in it name
 Run: ``POLICY_APP_COUNTRY=<entry point> shiny run openfisca_policy_app.shiny.app:app`` or
 ``python -m openfisca_policy_app.shiny`` (environment: ``POLICY_APP_COUNTRY``, ``POLICY_APP_LANGUAGE``).
 
-Limits (0.2): computations run in the server process, one at a time (no background worker, no
-pre-warming); the editable values are read on ``country.reference_system()`` at the survey year, whatever
-the variant chosen.
+Computations (0.6): in a background process (:mod:`openfisca_policy_app.engine.background`: one at a time for
+the whole server, warm process started in advance, cancellable) when the country is loaded by name, which is
+the case of ``python -m openfisca_policy_app.shiny`` (``POLICY_APP_BACKGROUND=0`` computes in the server
+process); in the server process when a country object is given, unless a ``Worker`` is passed. Either way the
+outputs wait for their result without blocking the other outputs of the session.
+
+Limit: the editable values are read on ``country.reference_system()`` at the survey year, whatever the variant.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import functools
 import os
 
 from shiny import App, reactive, render, ui
@@ -27,6 +32,7 @@ from openfisca_policy_app.engine import (
     validate,
     versions,
 )
+from openfisca_policy_app.engine.background import Cancelled, ComputationFailed, Timeout, Worker
 from openfisca_policy_app.engine.formatting import format_number
 from openfisca_policy_app.engine.provenance import script_filename
 from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params
@@ -34,6 +40,8 @@ from openfisca_policy_app.shiny.panels import Panel, checked, country_panels
 from openfisca_policy_app.shiny.texts import interface_texts
 
 COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE"
+#: ``0`` computes in the server process even when the country is loaded by name.
+BACKGROUND_VARIABLE, TIMEOUT_VARIABLE = "POLICY_APP_BACKGROUND", "POLICY_APP_TIMEOUT"
 
 
 def _input_value(value: float) -> float | int:
@@ -43,15 +51,22 @@ def _input_value(value: float) -> float | int:
 
 
 def create_app(country: Country | None = None, language: str | None = None,
-               extra_panels: list[Panel] | None = None) -> App:
+               extra_panels: list[Panel] | None = None, worker: Worker | None = None) -> App:
     """Shiny app of ``country`` (default: the entry point named by ``POLICY_APP_COUNTRY``).
 
     ``extra_panels``: navigation items of the country, inserted before « About
     (:mod:`openfisca_policy_app.shiny.panels`); default: the adapter's ``extra_panels(language)`` if any.
+    ``worker``: background computation; default: one when the country is loaded by name (module docstring).
     """
     language = language or os.environ.get(LANGUAGE_VARIABLE) or "fr"
     if country is None:
-        country = load_country(os.environ[COUNTRY_VARIABLE], language=language)
+        name = os.environ[COUNTRY_VARIABLE]
+        country = load_country(name, language=language)
+        if worker is None and os.environ.get(BACKGROUND_VARIABLE, "1") != "0":
+            worker = Worker(functools.partial(load_country, name, language=language),
+                            timeout=float(os.environ.get(TIMEOUT_VARIABLE, "900")))
+    if worker is not None:
+        worker.prepare()                    # the first computing process warms up while the app starts
     panels = checked(country_panels(country, language) if extra_panels is None else extra_panels)
     texts = interface_texts(country)
 
@@ -84,6 +99,7 @@ def create_app(country: Country | None = None, language: str | None = None,
         ui.nav_panel(
             t("tab.baseline"),
             ui.output_ui("warnings_baseline"),
+            ui.output_ui("baseline_status"),
             ui.p(t("text.baseline_intro", year=year, survey_year=country.survey_year, currency=country.currency)),
             ui.layout_columns(
                 ui.card(ui.card_header(t("heading.aggregates")), ui.output_data_frame("baseline_aggregates")),
@@ -100,6 +116,7 @@ def create_app(country: Country | None = None, language: str | None = None,
                 ui.sidebar(
                     ui.input_action_button("simulate", t("button.simulate"), class_="btn-primary"),
                     ui.input_action_button("reset", t("button.reset")),
+                    ui.input_action_button("cancel", t("button.cancel"), class_="btn-outline-secondary btn-sm"),
                     editor, width=420),
                 ui.output_ui("warnings_reform"),
                 ui.output_ui("reform_status"),
@@ -145,22 +162,85 @@ def create_app(country: Country | None = None, language: str | None = None,
         def options():
             return dataclasses.replace(defaults, variant=input.variant())
 
-        def run(changes):
-            opts = options()
+        def token(kind):
+            return f"{session.id}:{kind}"
+
+        async def compute(kind, opts, changes):
             key = cache_key(country.cache_content(opts, changes))
             result = cache.get(key)
             if result is None:
-                result = simulate(country, opts, changes)
+                if worker is None:
+                    result = simulate(country, opts, changes)
+                else:
+                    result, _ = await worker.simulate(token(kind), key, country, opts, changes)
                 cache[key] = result
             return result
 
+        @reactive.extended_task
+        async def baseline_task(opts):
+            return await compute("baseline", opts, {})
+
+        @reactive.extended_task
+        async def reform_task(opts, changes):
+            return await compute("reform", opts, changes)
+
+        @reactive.effect
+        def _launch_baseline():
+            opts = options()
+            with reactive.isolate():
+                baseline_task.cancel()
+                baseline_task.invoke(opts)
+
+        @reactive.effect
+        def _launch_reform():
+            opts, changes = options(), submitted()
+            with reactive.isolate():
+                reform_task.cancel()
+                reform_task.invoke(opts, changes)
+
+        @reactive.effect
+        @reactive.event(input.cancel)
+        def _cancel():
+            reform_task.cancel()
+
         @reactive.calc
         def baseline():
-            return run({})
+            return baseline_task.result()
 
         @reactive.calc
         def reform():
-            return run(submitted())
+            return reform_task.result()
+
+        def status_ui(task, kind):
+            """Progress (waiting in the queue or computing, elapsed time) or failure of a computation."""
+            status = task.status()
+            if status == "running":
+                reactive.invalidate_later(1)
+                state = worker.state(token(kind)) if worker is not None else None
+                if state is None:
+                    text = t("text.computing")
+                else:
+                    seconds = format_number(state["elapsed"], language, 0)
+                    text = (t("text.waiting", ahead=state["ahead"], seconds=seconds) if state["phase"] == "waiting"
+                            else t("text.computing_since", seconds=seconds))
+                return ui.div(ui.span(class_="spinner-border spinner-border-sm me-2", role="status"), text,
+                              class_="alert alert-info")
+            if status == "cancelled":
+                return ui.div(t("text.cancelled"), class_="alert alert-secondary")
+            if status == "error":
+                try:
+                    task.result()
+                except Cancelled:
+                    return ui.div(t("text.cancelled"), class_="alert alert-secondary")
+                except ComputationFailed as exc:
+                    return ui.div(t("text.failed", message=exc.message), class_="alert alert-danger")
+                except (Timeout, Exception) as exc:  # noqa: BLE001 -- shown to the user
+                    return ui.div(t("text.failed", message=str(exc)), class_="alert alert-danger")
+            return None
+
+        @render.ui
+        def baseline_status():
+            return status_ui(baseline_task, "baseline")
 
         @reactive.effect
         @reactive.event(input.simulate)
@@ -228,6 +308,9 @@ def create_app(country: Country | None = None, language: str | None = None,
             if errors():
                 parts.append(ui.div(ui.strong(t("text.errors")), ui.tags.ul(*[ui.tags.li(e) for e in errors()]),
                                     class_="alert alert-danger"))
+            progress = status_ui(reform_task, "reform")
+            if progress is not None or reform_task.status() != "success":
+                return ui.div(*parts, progress)
             result = reform()
             if result.unchanged:
                 parts.append(ui.p(t("text.no_change")))

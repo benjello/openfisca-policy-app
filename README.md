@@ -10,6 +10,13 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.6.0 computes in a background process (`openfisca_policy_app.engine.background.Worker`, taken from the
+Tunisian app): one computation at a time for the whole server, warm process started in advance, cache shared by
+the sessions, progress (waiting / computing, elapsed time) and a cancel button in the interface. On by default
+when the country is loaded by name (`python -m openfisca_policy_app.shiny`; `POLICY_APP_BACKGROUND=0` to compute
+in the server process, `POLICY_APP_TIMEOUT` in seconds, 900 by default); `create_app(country, worker=...)` otherwise.
+The common style sheet keeps navbar links readable in dark mode. No change to the contract.
+
 Version 0.5.0 adds the `extra_panels` hook (`openfisca_policy_app.shiny.panels.Panel`: navigation items of the
 country, with their server function, inserted before « About »; passed to `create_app` or declared by an
 `extra_panels(language)` method of the adapter) and the common style sheet of the Public Policy Lab suite
@@ -100,8 +107,7 @@ displayed unit. Exports keep raw numbers. A country adds tabs of its own with
 `openfisca_policy_app.shiny.SUITE_CSS` (`ui.include_css(SUITE_CSS)`). Decile charts are plotly figures (`shinywidgets`; the plotly bundle is served once by the app
 instead of being sent with every figure).
 
-Limits of 0.2: computations run in the server process, one at a time, with an in-memory cache of 8 results
-(no background worker, no pre-warming); the editable values are read on `reference_system()` at the survey
+Limits: the editable values are read on `reference_system()` at the survey
 year whatever the variant; rates are shown in percent only when their unit is a rate unit (scale rates
 without a unit are assumed to be rates); no typical households, cascade or projection (country-specific
 hooks still to design).

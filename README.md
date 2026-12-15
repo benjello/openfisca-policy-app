@@ -10,6 +10,12 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.5.0 adds the `extra_panels` hook (`openfisca_policy_app.shiny.panels.Panel`: navigation items of the
+country, with their server function, inserted before « About »; passed to `create_app` or declared by an
+`extra_panels(language)` method of the adapter) and the common style sheet of the Public Policy Lab suite
+(`openfisca_policy_app.shiny.SUITE_CSS`, light and dark modes), used by the generic interface (brand header, dark
+mode switch). No change to the engine or the contract.
+
 Version 0.4.0 requires openfisca-ceq 3 (`>=3.0,<4`), which depends on OpenFisca-Policy instead of
 OpenFisca-Survey-Manager (split into OpenFisca-Data-Manager and OpenFisca-Policy); no change to the engine or the
 contract.
@@ -89,7 +95,9 @@ JSON export and reproduction script) and about (identity, data fingerprint, vers
 country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr` by default).
 Displayed numbers follow the language (`openfisca_policy_app.engine.formatting`: thousands separator, decimal
 mark, percentages in %, `—` when not computed); changed parameters are listed by label, before → after, in the
-displayed unit. Exports keep raw numbers. Decile charts are plotly figures (`shinywidgets`; the plotly bundle is served once by the app
+displayed unit. Exports keep raw numbers. A country adds tabs of its own with
+`extra_panels` (see `openfisca_policy_app/shiny/panels.py`); other apps of the suite read the style sheet
+`openfisca_policy_app.shiny.SUITE_CSS` (`ui.include_css(SUITE_CSS)`). Decile charts are plotly figures (`shinywidgets`; the plotly bundle is served once by the app
 instead of being sent with every figure).
 
 Limits of 0.2: computations run in the server process, one at a time, with an in-memory cache of 8 results

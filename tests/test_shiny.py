@@ -66,3 +66,37 @@ def test_every_interface_key_is_in_the_catalogs():
     assert keys, "no key found"
     known = SHINY_CATALOG.keys() | ENGINE_CATALOG.keys()
     assert sorted(keys - known) == []
+
+
+def test_extra_panels_inserted_before_about_and_served(country):
+    pytest.importorskip("shiny")
+    from shiny import render, ui
+
+    from openfisca_policy_app.shiny import SUITE_CSS
+    from openfisca_policy_app.shiny.app import create_app
+    from openfisca_policy_app.shiny.panels import Panel
+
+    called = []
+
+    def server(input, output, session):
+        called.append(session)
+
+        @render.text
+        def country_note():
+            return "note"
+
+    panel = Panel(nav=ui.nav_panel("Validation du pays", ui.output_text("country_note")), server=server)
+    app = create_app(country, "fr", extra_panels=[panel])
+    html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
+    assert html.index("Validation du pays") < html.index("À propos")
+    assert "--tbs-papier" in SUITE_CSS.read_text() and "Public Policy Lab" in html
+
+
+def test_extra_panels_refuse_bare_nav_items(country):
+    pytest.importorskip("shiny")
+    from shiny import ui
+
+    from openfisca_policy_app.shiny.app import create_app
+
+    with pytest.raises(TypeError):
+        create_app(country, "fr", extra_panels=[ui.nav_panel("x", "y")])

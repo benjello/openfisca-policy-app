@@ -6,12 +6,21 @@ navigation item (``ui.nav_panel`` or ``ui.nav_menu``) and, optionally, the serve
 called as ``server(input, output, session)`` inside the server of the app. The panels are inserted, in order,
 before the « About » tab. Their content is the country's: the generic interface neither reads nor translates it.
 
-Two ways to give them:
+Three ways to give them:
 
 - ``create_app(country, language, extra_panels=[Panel(...), ...])``;
 - a method ``extra_panels(language) -> list[Panel]`` on the adapter, read when ``extra_panels`` is not passed
   (the case of ``python -m openfisca_policy_app.shiny``). It is duck-typed, not part of the engine contract
-  (:class:`~openfisca_policy_app.engine.Country` does not depend on Shiny).
+  (:class:`~openfisca_policy_app.engine.Country` does not depend on Shiny);
+- (0.7) an entry point of the group ``openfisca_policy_app.panels`` named like the country entry point
+  (``tunisia``), whose value is a callable ``(language) -> list[Panel]``, read when the country is loaded by
+  name and ``extra_panels`` is not passed. A distribution other than the adapter's (an app of the country)
+  gives its pages to the generic interface this way, without the adapter depending on it::
+
+      [project.entry-points."openfisca_policy_app.panels"]
+      tunisia = "app.panels:extra_panels"
+
+The adapter's panels come first, then the installed ones.
 
 Output and input ids share the namespace of the app: prefix them, or use a Shiny module
 (``Panel(nav=ui.nav_panel(title, panel_ui("validation")), server=lambda i, o, s: panel_server("validation"))``).
@@ -24,7 +33,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from importlib.metadata import entry_points
 from typing import Any
+
+#: Entry-point group of the panels given by installed distributions, named like the country entry point.
+GROUP = "openfisca_policy_app.panels"
 
 
 @dataclass(frozen=True)
@@ -49,6 +62,19 @@ def country_panels(country, language: str) -> list[Panel]:
     """
     hook = getattr(country, "extra_panels", None)
     return list(hook(language)) if callable(hook) else []
+
+
+def installed_panels(name: str, language: str) -> list[Panel]:
+    """Panels of the entry points of :data:`GROUP` named ``name``, in the order of discovery (none if absent).
+
+    >>> installed_panels("no-such-country", "fr")
+    []
+    """
+    panels = []
+    for entry_point in entry_points(group=GROUP):
+        if entry_point.name == name:
+            panels.extend(entry_point.load()(language))
+    return panels
 
 
 def checked(panels: Sequence[Panel]) -> list[Panel]:

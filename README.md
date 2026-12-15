@@ -10,6 +10,12 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.7.0 lets an installed distribution other than the adapter's (an app of the country) give its pages to
+the generic interface: entry-point group `openfisca_policy_app.panels`, named like the country entry point, value
+a callable `(language) -> list[Panel]`, read when the country is loaded by name. `generic_tabs=False`
+(`POLICY_APP_GENERIC_TABS=0`) hides the generic baseline and reform tabs when the country's own pages replace
+them: no computation, no background process, no sidebar; « About » stays. No change to the engine or the contract.
+
 Version 0.6.0 computes in a background process (`openfisca_policy_app.engine.background.Worker`, taken from the
 Tunisian app): one computation at a time for the whole server, warm process started in advance, cache shared by
 the sessions, progress (waiting / computing, elapsed time) and a cancel button in the interface. On by default
@@ -103,7 +109,14 @@ country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr
 Displayed numbers follow the language (`openfisca_policy_app.engine.formatting`: thousands separator, decimal
 mark, percentages in %, `—` when not computed); changed parameters are listed by label, before → after, in the
 displayed unit. Exports keep raw numbers. A country adds tabs of its own with
-`extra_panels` (see `openfisca_policy_app/shiny/panels.py`); other apps of the suite read the style sheet
+`extra_panels` (see `openfisca_policy_app/shiny/panels.py`), from the adapter or from another distribution:
+
+```toml
+[project.entry-points."openfisca_policy_app.panels"]
+tunisia = "app.panels:extra_panels"   # (language) -> list[Panel]
+```
+
+`POLICY_APP_GENERIC_TABS=0` then keeps only these panels and « About »; other apps of the suite read the style sheet
 `openfisca_policy_app.shiny.SUITE_CSS` (`ui.include_css(SUITE_CSS)`). Decile charts are plotly figures (`shinywidgets`; the plotly bundle is served once by the app
 instead of being sent with every figure).
 

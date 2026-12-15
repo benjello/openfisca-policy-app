@@ -12,6 +12,9 @@ the case of ``python -m openfisca_policy_app.shiny`` (``POLICY_APP_BACKGROUND=0`
 process); in the server process when a country object is given, unless a ``Worker`` is passed. Either way the
 outputs wait for their result without blocking the other outputs of the session.
 
+Generic tabs (0.7): ``generic_tabs=False`` (``POLICY_APP_GENERIC_TABS=0``) keeps only the country's panels and
+« About », for a country whose own pages replace baseline and reform: no computation, no worker, no sidebar.
+
 Limit: the editable values are read on ``country.reference_system()`` at the survey year, whatever the variant.
 """
 
@@ -36,12 +39,14 @@ from openfisca_policy_app.engine.background import Cancelled, ComputationFailed,
 from openfisca_policy_app.engine.formatting import format_number
 from openfisca_policy_app.engine.provenance import script_filename
 from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params
-from openfisca_policy_app.shiny.panels import Panel, checked, country_panels
+from openfisca_policy_app.shiny.panels import Panel, checked, country_panels, installed_panels
 from openfisca_policy_app.shiny.texts import interface_texts
 
 COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE"
 #: ``0`` computes in the server process even when the country is loaded by name.
 BACKGROUND_VARIABLE, TIMEOUT_VARIABLE = "POLICY_APP_BACKGROUND", "POLICY_APP_TIMEOUT"
+#: ``0`` hides the generic baseline and reform tabs (the country's panels replace them).
+GENERIC_TABS_VARIABLE = "POLICY_APP_GENERIC_TABS"
 
 
 def _input_value(value: float) -> float | int:
@@ -51,23 +56,37 @@ def _input_value(value: float) -> float | int:
 
 
 def create_app(country: Country | None = None, language: str | None = None,
-               extra_panels: list[Panel] | None = None, worker: Worker | None = None) -> App:
+               extra_panels: list[Panel] | None = None, worker: Worker | None = None,
+               generic_tabs: bool | None = None) -> App:
     """Shiny app of ``country`` (default: the entry point named by ``POLICY_APP_COUNTRY``).
 
     ``extra_panels``: navigation items of the country, inserted before « About
-    (:mod:`openfisca_policy_app.shiny.panels`); default: the adapter's ``extra_panels(language)`` if any.
+    (:mod:`openfisca_policy_app.shiny.panels`); default: the adapter's ``extra_panels(language)`` if any, then,
+    when the country is loaded by name, the panels installed under that name (group
+    ``openfisca_policy_app.panels``).
     ``worker``: background computation; default: one when the country is loaded by name (module docstring).
+    ``generic_tabs``: show the baseline and reform tabs (default: ``POLICY_APP_GENERIC_TABS``, else yes);
+    hiding them requires at least one panel.
     """
     language = language or os.environ.get(LANGUAGE_VARIABLE) or "fr"
+    if generic_tabs is None:
+        generic_tabs = os.environ.get(GENERIC_TABS_VARIABLE, "1") != "0"
+    name = None
     if country is None:
         name = os.environ[COUNTRY_VARIABLE]
         country = load_country(name, language=language)
-        if worker is None and os.environ.get(BACKGROUND_VARIABLE, "1") != "0":
+        if worker is None and generic_tabs and os.environ.get(BACKGROUND_VARIABLE, "1") != "0":
             worker = Worker(functools.partial(load_country, name, language=language),
                             timeout=float(os.environ.get(TIMEOUT_VARIABLE, "900")))
+    if extra_panels is None:
+        extra_panels = country_panels(country, language) + (installed_panels(name, language) if name else [])
+    panels = checked(extra_panels)
+    if not generic_tabs and not panels:
+        raise ValueError("generic_tabs=False needs at least one extra panel")
+    if not generic_tabs:
+        worker = None                       # nothing to compute
     if worker is not None:
         worker.prepare()                    # the first computing process warms up while the app starts
-    panels = checked(country_panels(country, language) if extra_panels is None else extra_panels)
     texts = interface_texts(country)
 
     def t(key, /, **values):
@@ -95,8 +114,7 @@ def create_app(country: Country | None = None, language: str | None = None,
             sections.append(ui.accordion_panel(t(section.label), *inputs))
     editor = ui.accordion(*sections, open=False) if sections else ui.p(t("text.no_sections"))
 
-    app_ui = ui.page_navbar(
-        ui.nav_panel(
+    generic = [ui.nav_panel(
             t("tab.baseline"),
             ui.output_ui("warnings_baseline"),
             ui.output_ui("baseline_status"),
@@ -135,15 +153,18 @@ def create_app(country: Country | None = None, language: str | None = None,
                        class_="d-flex gap-2"),
                 ui.p(t("text.download_script"), class_="text-muted small"),
             ),
-        ),
+        )] if generic_tabs else []
+    sidebar = ui.sidebar(
+        ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant),
+        ui.input_select("concept", t("input.concept"), concepts),
+        open="always" if len(variants) > 1 else "desktop", width=320) if generic_tabs else None
+    app_ui = ui.page_navbar(
+        *generic,
         *[panel.nav for panel in panels],
         ui.nav_panel(t("tab.about"), ui.output_ui("about")),
         ui.nav_spacer(),
         ui.nav_control(ui.div(ui.input_dark_mode(id="mode"), class_="suite-reglages")),
-        sidebar=ui.sidebar(
-            ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant),
-            ui.input_select("concept", t("input.concept"), concepts),
-            open="always" if len(variants) > 1 else "desktop", width=320),
+        sidebar=sidebar,
         # Header of the suite (brand + context), as in tbs-explorer; style sheet of the suite (SUITE_CSS).
         title=ui.div(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
                      class_="entete"),
@@ -160,7 +181,7 @@ def create_app(country: Country | None = None, language: str | None = None,
         errors = reactive.value([])
 
         def options():
-            return dataclasses.replace(defaults, variant=input.variant())
+            return dataclasses.replace(defaults, variant=input.variant()) if generic_tabs else defaults
 
         def token(kind):
             return f"{session.id}:{kind}"
@@ -184,19 +205,20 @@ def create_app(country: Country | None = None, language: str | None = None,
         async def reform_task(opts, changes):
             return await compute("reform", opts, changes)
 
-        @reactive.effect
-        def _launch_baseline():
-            opts = options()
-            with reactive.isolate():
-                baseline_task.cancel()
-                baseline_task.invoke(opts)
+        if generic_tabs:
+            @reactive.effect
+            def _launch_baseline():
+                opts = options()
+                with reactive.isolate():
+                    baseline_task.cancel()
+                    baseline_task.invoke(opts)
 
-        @reactive.effect
-        def _launch_reform():
-            opts, changes = options(), submitted()
-            with reactive.isolate():
-                reform_task.cancel()
-                reform_task.invoke(opts, changes)
+            @reactive.effect
+            def _launch_reform():
+                opts, changes = options(), submitted()
+                with reactive.isolate():
+                    reform_task.cancel()
+                    reform_task.invoke(opts, changes)
 
         @reactive.effect
         @reactive.event(input.cancel)
@@ -345,12 +367,14 @@ def create_app(country: Country | None = None, language: str | None = None,
         @render.ui
         def about():
             fingerprint = country.data_fingerprint(options()) or t("about.none")
+            variant = options().variant
             rows = [(t("about.country"), country_name), (t("about.currency"), country.currency),
                     (t("about.survey_year"), str(country.survey_year)), (t("about.dataset"), fingerprint),
-                    (t("input.variant"), variants.get(input.variant(), input.variant()))]
-            stack = baseline().provenance.get("versions") or versions(country, system)
+                    (t("input.variant"), variants.get(variant, variant))]
+            stack = (baseline().provenance.get("versions") if generic_tabs else None) or versions(country, system)
             rows.append((t("about.versions"), ", ".join(f"{k} {v}" for k, v in stack.items())))
-            rows.append((t("about.cache_key"), reform().cache_key))
+            if generic_tabs:
+                rows.append((t("about.cache_key"), reform().cache_key))
             items = country.warnings(options(), language)
             return ui.div(
                 ui.tags.table(*[ui.tags.tr(ui.tags.th(k), ui.tags.td(v)) for k, v in rows], class_="table"),

@@ -100,3 +100,44 @@ def test_extra_panels_refuse_bare_nav_items(country):
 
     with pytest.raises(TypeError):
         create_app(country, "fr", extra_panels=[ui.nav_panel("x", "y")])
+
+
+def test_generic_tabs_hidden_keep_only_the_panels_and_about(country):
+    pytest.importorskip("shiny")
+    from shiny import ui
+
+    from openfisca_policy_app.shiny.app import create_app
+    from openfisca_policy_app.shiny.panels import Panel
+
+    app = create_app(country, "fr", extra_panels=[Panel(nav=ui.nav_panel("Tableau du pays", "x"))],
+                     generic_tabs=False)
+    html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
+    assert "Tableau du pays" in html and "À propos" in html
+    assert "Référence" not in html and 'id="variant"' not in html and 'id="simulate"' not in html
+    with pytest.raises(ValueError):
+        create_app(country, "fr", extra_panels=[], generic_tabs=False)
+
+
+def test_installed_panels_read_by_country_name(country, monkeypatch):
+    pytest.importorskip("shiny")
+    from shiny import ui
+
+    from openfisca_policy_app.shiny import app as app_module
+    from openfisca_policy_app.shiny import panels as panels_module
+    from openfisca_policy_app.shiny.panels import GROUP, Panel
+
+    class EntryPoint:
+        def __init__(self, name):
+            self.name = name
+
+        def load(self):
+            return lambda language: [Panel(nav=ui.nav_panel(f"Pages de {self.name} ({language})", "x"))]
+
+    monkeypatch.setattr(panels_module, "entry_points",
+                        lambda group: [EntryPoint("fake"), EntryPoint("other")] if group == GROUP else [])
+    monkeypatch.setattr(app_module, "load_country", lambda name, language: country)
+    monkeypatch.setenv("POLICY_APP_COUNTRY", "fake")
+    monkeypatch.setenv("POLICY_APP_BACKGROUND", "0")
+    app = app_module.create_app(language="fr")
+    html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
+    assert "Pages de fake (fr)" in html and "Pages de other" not in html

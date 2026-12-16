@@ -2,7 +2,9 @@
    tbs-explorer). Jetons et règles repris de tbs-explorer (tbs_explorer/www/style.css, « maquette C ») ;
    modes clair et sombre (attribut data-bs-theme posé par ui.input_dark_mode).
    Rien de propre à une app ici : une app la lit depuis le paquet (openfisca_policy_app.shiny.SUITE_CSS) et met
-   ses propres règles dans une feuille à elle, chargée après. */
+   ses propres règles dans une feuille à elle, chargée après. Une app qui ne dépend pas du paquet (tbs-explorer)
+   en garde une copie identique, vérifiée par son test.
+   Convention (charte, règles d'ergonomie, remontée des changements validés) : docs/ergonomie-applications.md. */
 
 :root,
 [data-bs-theme="light"] {
@@ -23,6 +25,18 @@
   --suite-orange: #E69F00;
   --suite-vermillon: #D55E00;
   --suite-pourpre: #CC79A7;
+  /* Graphes de nœuds (tbs-explorer, vis-network) : lus en JavaScript par getComputedStyle */
+  --tbs-graphe-carte: #ffffff;
+  --tbs-graphe-bord: #d8d1c4;
+  --tbs-graphe-texte: #2d2a26;
+  --tbs-graphe-doux: #7a7368;
+  --tbs-graphe-param: #efe9dd;
+  --tbs-graphe-param-bord: #cfc3ad;
+  --tbs-graphe-param-texte: #6b5f4b;
+  --tbs-graphe-lien: #c2b9a8;
+  --tbs-graphe-lien-fort: #495057;
+  --tbs-graphe-trace: #ae3ec9;
+  --tbs-graphe-ombre: rgba(0, 0, 0, 0.22);
 }
 
 [data-bs-theme="dark"] {
@@ -37,6 +51,17 @@
   --tbs-val: #1d3a27;
   --tbs-val-texte: #a6e3b8;
   --tbs-code: #0d1117;
+  --tbs-graphe-carte: #24272c;
+  --tbs-graphe-bord: #3a3f46;
+  --tbs-graphe-texte: #e6e8eb;
+  --tbs-graphe-doux: #9aa1a9;
+  --tbs-graphe-param: #3a352c;
+  --tbs-graphe-param-bord: #6f6553;
+  --tbs-graphe-param-texte: #d8c9a8;
+  --tbs-graphe-lien: #596170;
+  --tbs-graphe-lien-fort: #c9ced4;
+  --tbs-graphe-trace: #cc5de8;
+  --tbs-graphe-ombre: rgba(0, 0, 0, 0.6);
 }
 
 /* --- Page et barre de navigation ------------------------------------------------------ */
@@ -84,6 +109,8 @@ body { background: var(--tbs-papier); }
   letter-spacing: 0.05em;
   font-weight: 700;
 }
+/* En-tête portant des onglets : casse et graisse normales (des noms d'onglets en capitales se lisent mal) */
+.card-header:has(> .nav) { text-transform: none; letter-spacing: normal; font-size: inherit; font-weight: inherit; }
 .nav-underline .nav-link, .card-header-tabs .nav-link { font-size: 0.9rem; }
 
 /* Chiffres clés (value boxes) */

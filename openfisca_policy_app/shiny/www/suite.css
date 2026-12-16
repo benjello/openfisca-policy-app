@@ -138,3 +138,20 @@ code { color: var(--tbs-badge-texte); background: var(--tbs-badge); padding: 0 4
 
 /* Images statiques (matplotlib) : gardent leur fond blanc, encadrées en mode sombre */
 [data-bs-theme="dark"] .tab-content img { border-radius: 6px; }
+
+/* --- Blocs du scénario (shiny/scenario.py) : jeu de données, hypothèses, législation ------------ */
+.bloc-scenario { margin-bottom: 1rem; border-left: 4px solid var(--teinte, var(--tbs-trait)); }
+.bloc-scenario > .card-header { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.bloc-dataset { --teinte: var(--suite-bleu); }
+.bloc-assumptions { --teinte: var(--suite-pourpre); }
+.bloc-legislation { --teinte: var(--suite-vert); }
+.bloc-scenario .bloc-note { font-size: 0.8rem; color: var(--tbs-texte-doux); margin-bottom: 0.6rem; }
+
+/* --- Paramètre modifié : valeur d'origine affichée sous le champ, champ surligné ------------------ */
+.parametre-reforme .valeur-origine { display: none; margin: -0.7rem 0 0.8rem; font-size: 0.78rem; color: var(--tbs-texte-doux); }
+.parametre-reforme.modifie .valeur-origine { display: block; }
+.parametre-reforme.modifie :is(input, select, textarea) {
+  border-color: var(--suite-orange);
+  background: color-mix(in srgb, var(--suite-orange) 10%, var(--bs-body-bg));
+}
+.parametre-reforme.modifie label { font-weight: 600; }

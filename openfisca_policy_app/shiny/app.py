@@ -38,7 +38,7 @@ from openfisca_policy_app.engine import (
 from openfisca_policy_app.engine.background import Cancelled, ComputationFailed, Timeout, Worker
 from openfisca_policy_app.engine.formatting import format_number
 from openfisca_policy_app.engine.provenance import script_filename
-from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params
+from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params, scenario
 from openfisca_policy_app.shiny.panels import Panel, checked, country_panels, installed_panels
 from openfisca_policy_app.shiny.texts import interface_texts
 
@@ -108,7 +108,10 @@ def create_app(country: Country | None = None, language: str | None = None,
 
     sections = []
     for section in country.parameter_sections:
-        inputs = [ui.input_numeric(f.id, f.label, value=_input_value(f.displayed))
+        inputs = [scenario.with_reference(ui.input_numeric(f.id, f.label, value=_input_value(f.displayed)),
+                                          _input_value(f.displayed),
+                                          scenario.reference_text(f.displayed, language, "%" if f.percent else None),
+                                          t("param.reference"))
                   for f in fields if f.section == section.label]
         if inputs:
             sections.append(ui.accordion_panel(t(section.label), *inputs))
@@ -135,7 +138,9 @@ def create_app(country: Country | None = None, language: str | None = None,
                     ui.input_action_button("simulate", t("button.simulate"), class_="btn-primary"),
                     ui.input_action_button("reset", t("button.reset")),
                     ui.input_action_button("cancel", t("button.cancel"), class_="btn-outline-secondary btn-sm"),
-                    editor, width=420),
+                    scenario.block(scenario.LEGISLATION, t("block.legislation"), editor,
+                                   note=t("text.legislation_note", year=year)),
+                    width=420),
                 ui.output_ui("warnings_reform"),
                 ui.output_ui("reform_status"),
                 ui.card(ui.card_header(t("heading.aggregates")), ui.output_data_frame("reform_aggregates")),
@@ -155,7 +160,9 @@ def create_app(country: Country | None = None, language: str | None = None,
             ),
         )] if generic_tabs else []
     sidebar = ui.sidebar(
-        ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant),
+        scenario.block(scenario.DATASET, t("block.dataset"),
+                       ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant),
+                       note=t("text.dataset_note", year=year, survey_year=country.survey_year)),
         ui.input_select("concept", t("input.concept"), concepts),
         open="always" if len(variants) > 1 else "desktop", width=320) if generic_tabs else None
     app_ui = ui.page_navbar(
@@ -169,7 +176,7 @@ def create_app(country: Country | None = None, language: str | None = None,
         title=ui.div(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
                      class_="entete"),
         window_title=t("app.title", country=country_name),
-        header=ui.head_content(ui.include_css(SUITE_CSS)),
+        header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head()),
         id="tabs",
     )
 

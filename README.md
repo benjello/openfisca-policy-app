@@ -10,6 +10,13 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.8.0 separates the parts of a simulation request in the interface (`openfisca_policy_app.shiny.scenario`):
+titled blocks « Dataset » (survey, simulated year, ageing or nowcast convention, calibration), « Modelling
+assumptions » (conventions that are not law) and « Legislation » (`scenario.block`), and the original value of an
+edited parameter, shown under its input as soon as it differs (`scenario.with_reference`, compared in the browser by
+`scenario.head()`). The generic interface uses them; a country's own pages can too. No change to the engine or the
+contract.
+
 Version 0.7.0 lets an installed distribution other than the adapter's (an app of the country) give its pages to
 the generic interface: entry-point group `openfisca_policy_app.panels`, named like the country entry point, value
 a callable `(language) -> list[Panel]`, read when the country is loaded by name. `generic_tabs=False`

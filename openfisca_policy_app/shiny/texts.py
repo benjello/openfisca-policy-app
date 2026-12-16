@@ -58,6 +58,14 @@ SHINY_CATALOG = Catalog({
         "param.bracket_average_rate": "{name} — tranche {rank} : taux moyen (%)",
         "param.bracket_amount": "{name} — tranche {rank} : montant",
         "param.percent": "{label} (%)",
+        "param.reference": "Valeur d'origine :",
+        "block.dataset": "Jeu de données",
+        "block.assumptions": "Hypothèses de modélisation",
+        "block.legislation": "Législation",
+        "text.dataset_note": ("Données auxquelles la législation est appliquée (enquête {survey_year}, année "
+                              "simulée {year}) : communes à la référence et à la réforme."),
+        "text.legislation_note": ("Paramètres de la loi en vigueur en {year} ; un paramètre modifié montre sa "
+                                  "valeur d'origine."),
     },
     "en": {
         "app.title": "Public Policy Lab — {country}",
@@ -113,6 +121,14 @@ SHINY_CATALOG = Catalog({
         "param.bracket_average_rate": "{name} — bracket {rank}: average rate (%)",
         "param.bracket_amount": "{name} — bracket {rank}: amount",
         "param.percent": "{label} (%)",
+        "param.reference": "Original value:",
+        "block.dataset": "Dataset",
+        "block.assumptions": "Modelling assumptions",
+        "block.legislation": "Legislation",
+        "text.dataset_note": ("Data the legislation is applied to ({survey_year} survey, simulated year {year}): "
+                              "shared by the baseline and the reform."),
+        "text.legislation_note": ("Parameters of the law in force in {year}; a changed parameter shows its original "
+                                  "value."),
     },
 })
 

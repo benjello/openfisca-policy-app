@@ -46,6 +46,8 @@ d'arrêt, sans attendre une seconde application. Le code métier, lui, suit
 8. **Tests navigateur** (Playwright) : l'application est lancée sur un port libre, avec des seuils réduits et un
    clone jetable pour ce qui touche aux dépôts. Le marqueur `navigateur` est désélectionné par défaut.
 9. **Hors ligne** : les bibliothèques JavaScript sont embarquées, sans CDN.
+10. **Casse** : les titres de carte sont en petites capitales ; les onglets, même placés en en-tête de carte, gardent
+    la casse normale (règle `.card-header:has(> .nav)` de `suite.css`).
 
 ## Remonter un changement
 

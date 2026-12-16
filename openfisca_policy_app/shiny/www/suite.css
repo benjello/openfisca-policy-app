@@ -109,6 +109,8 @@ body { background: var(--tbs-papier); }
   letter-spacing: 0.05em;
   font-weight: 700;
 }
+/* En-tête portant des onglets : casse et graisse normales (des noms d'onglets en capitales se lisent mal) */
+.card-header:has(> .nav) { text-transform: none; letter-spacing: normal; font-size: inherit; font-weight: inherit; }
 .nav-underline .nav-link, .card-header-tabs .nav-link { font-size: 0.9rem; }
 
 /* Chiffres clés (value boxes) */

@@ -10,6 +10,10 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Unreleased: the common style sheet carries the colours of node graphs (`--tbs-graphe-…`, light and dark, read
+by tbs-explorer's JavaScript), checked by `tests/test_suite_css.py`; `docs/ergonomie-applications.md` is the
+convention of the suite's apps (charter, ergonomics rules, how validated changes move up here).
+
 Version 0.8.2 shows the original value of a modified input struck through on the line of the input
 (`suite.css`; the label stays for screen readers and in the tooltip), instead of a line under it.
 

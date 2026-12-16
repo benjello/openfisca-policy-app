@@ -10,6 +10,9 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.8.1 reads the numbers of `scenario.with_reference` in either convention (`5 000,5`, `5.000,5`,
+`5,000.5`, `19 %`) when comparing an input to its original value.
+
 Version 0.8.0 separates the parts of a simulation request in the interface (`openfisca_policy_app.shiny.scenario`):
 titled blocks « Dataset » (survey, simulated year, ageing or nowcast convention, calibration), « Modelling
 assumptions » (conventions that are not law) and « Legislation » (`scenario.block`), and the original value of an

@@ -19,6 +19,7 @@ def test_with_reference_carries_the_reference_and_its_label():
     html = str(scenario.with_reference(ui.input_numeric("x", "Taux", 19), 19, "19 %", "Valeur d'origine :"))
     assert 'class="parametre-reforme"' in html and 'data-reference="19"' in html
     assert "valeur-origine" in html and "19 %" in html
+    assert 'title="Valeur d&apos;origine : 19 %"' in html  # tooltip: the label is hidden on screen
 
 
 def test_block_kinds():

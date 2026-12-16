@@ -58,7 +58,10 @@ def reference_text(value: float, language: str | None = None, unit: str | None =
 
 def with_reference(tag, reference, shown: str, label: str) -> ui.Tag:
     """``tag`` (an input container) followed by « ``label`` ``shown`` », visible only when the value of the
-    input differs from ``reference`` (the value the input starts with, as the input displays it)."""
+    input differs from ``reference`` (the value the input starts with, as the input displays it). The suite
+    style shows ``shown`` struck through on the line of the input; ``label`` stays for screen readers and in
+    the tooltip."""
     return ui.div(tag, ui.div(ui.span(label, class_="valeur-origine-libelle"), " ",
-                              ui.span(shown, class_="valeur-origine-valeur"), class_="valeur-origine"),
+                              ui.span(shown, class_="valeur-origine-valeur"), class_="valeur-origine",
+                              title=f"{label} {shown}"),
                   class_="parametre-reforme", data_reference=str(reference))

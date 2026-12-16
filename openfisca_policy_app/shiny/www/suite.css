@@ -147,9 +147,17 @@ code { color: var(--tbs-badge-texte); background: var(--tbs-badge); padding: 0 4
 .bloc-legislation { --teinte: var(--suite-vert); }
 .bloc-scenario .bloc-note { font-size: 0.8rem; color: var(--tbs-texte-doux); margin-bottom: 0.6rem; }
 
-/* --- Paramètre modifié : valeur d'origine affichée sous le champ, champ surligné ------------------ */
-.parametre-reforme .valeur-origine { display: none; margin: -0.7rem 0 0.8rem; font-size: 0.78rem; color: var(--tbs-texte-doux); }
-.parametre-reforme.modifie .valeur-origine { display: block; }
+/* --- Paramètre modifié : valeur d'origine barrée sur la ligne du champ, champ surligné ------------- */
+/* Le champ garde sa marge basse (celle du conteneur Shiny) ; la valeur d'origine s'aligne sur la hauteur du champ. */
+.parametre-reforme.modifie { display: flex; align-items: flex-end; gap: 0.5rem; }
+.parametre-reforme.modifie > :first-child { flex: 1 1 auto; min-width: 0; }
+.parametre-reforme .valeur-origine { display: none; flex: 0 0 auto; font-size: 0.85rem; color: var(--tbs-texte-doux);
+  white-space: nowrap; height: calc(1.5rem + 0.75rem + 2px); }
+.parametre-reforme.modifie .valeur-origine { display: flex; align-items: center; margin-bottom: var(--origine-marge, 1rem); }
+.parametre-reforme .valeur-origine-valeur { text-decoration: line-through; }
+.parametre-reforme .valeur-origine-libelle {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 .parametre-reforme.modifie :is(input, select, textarea) {
   border-color: var(--suite-orange);
   background: color-mix(in srgb, var(--suite-orange) 10%, var(--bs-body-bg));

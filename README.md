@@ -10,6 +10,9 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.8.2 shows the original value of a modified input struck through on the line of the input
+(`suite.css`; the label stays for screen readers and in the tooltip), instead of a line under it.
+
 Version 0.8.1 reads the numbers of `scenario.with_reference` in either convention (`5 000,5`, `5.000,5`,
 `5,000.5`, `19 %`) when comparing an input to its original value.
 

@@ -157,6 +157,27 @@ def test_tab_built_before_about_and_keys_in_catalog():
     assert keys and sorted(keys - SHINY_CATALOG.keys()) == []
 
 
+def test_tab_placed_by_the_country():
+    """0.9.1: the placeholder TYPICAL_HOUSEHOLDS puts the tab after the country's dashboard (landing page when the
+    generic tabs are hidden); without it, the tab comes before the country's panels."""
+    pytest.importorskip("shiny")
+    from shiny import ui
+
+    from openfisca_policy_app.shiny.app import create_app
+    from openfisca_policy_app.shiny.panels import TYPICAL_HOUSEHOLDS, Panel
+
+    def html(panels, **kwargs):
+        app = create_app(COUNTRY, "fr", extra_panels=panels, **kwargs)
+        return str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
+
+    board, other = Panel(nav=ui.nav_panel("Tableau du pays", "x")), Panel(nav=ui.nav_panel("Autre page", "y"))
+    h = html([board, TYPICAL_HOUSEHOLDS, other], generic_tabs=False)
+    assert h.index("Tableau du pays") < h.index("Cas types") < h.index("Autre page") < h.index("À propos")
+    h = html([board, other])
+    assert h.index("Cas types") < h.index("Tableau du pays")
+    assert "Cas types" not in str(create_app(PLAIN, "fr", extra_panels=[board, TYPICAL_HOUSEHOLDS]).ui)
+
+
 def test_figures_and_table():
     pytest.importorskip("plotly")
     from openfisca_policy_app.shiny import typical_households as P

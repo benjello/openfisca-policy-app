@@ -14,6 +14,10 @@ Unreleased: the common style sheet carries the colours of node graphs (`--tbs-gr
 by tbs-explorer's JavaScript), checked by `tests/test_suite_css.py`; `docs/ergonomie-applications.md` is the
 convention of the suite's apps (charter, ergonomics rules, how validated changes move up here).
 
+Version 0.9.1 lets a country place the « Cas types » tab among its panels (placeholder
+`openfisca_policy_app.shiny.panels.TYPICAL_HOUSEHOLDS`; without it the tab comes first, before the country's panels):
+with the generic tabs hidden, the country's dashboard stays the landing page (Tunisia).
+
 Version 0.9.0 adds typical households: an engine (contract `Step`/`Field`/`WageAxis`/`TypicalHousehold`,
 `check_cascade`, wage grid, rates bounded by disposable income) and a generic « Cas types » panel shown when the country
 adapter follows the contract (expandable waterfall, side view, imputed steps hatched, labels translated by the

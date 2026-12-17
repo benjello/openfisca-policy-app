@@ -22,6 +22,11 @@ Three ways to give them:
 
 The adapter's panels come first, then the installed ones.
 
+(0.9.1) The « Typical households » tab of the contract (:mod:`openfisca_policy_app.shiny.typical_households`) comes
+first, before the country's panels, unless the panels hold :data:`TYPICAL_HOUSEHOLDS`: the tab takes its place
+(dropped if the adapter does not implement the contract). With the generic tabs hidden, the first tab is the
+landing page: a country whose own dashboard must stay first places the tab after it.
+
 Output and input ids share the namespace of the app: prefix them, or use a Shiny module
 (``Panel(nav=ui.nav_panel(title, panel_ui("validation")), server=lambda i, o, s: panel_server("validation"))``).
 
@@ -62,6 +67,26 @@ def country_panels(country, language: str) -> list[Panel]:
     """
     hook = getattr(country, "extra_panels", None)
     return list(hook(language)) if callable(hook) else []
+
+
+#: Placeholder of the « Typical households » tab among the country's panels (0.9.1).
+TYPICAL_HOUSEHOLDS = Panel(nav="typical_households")
+
+
+def placed(panels: Sequence[Panel], typical: Panel | None) -> list[Panel]:
+    """``panels`` with the tab ``typical`` (``None``: none) at the place of :data:`TYPICAL_HOUSEHOLDS`, first
+    without it.
+
+    >>> a, b, t = Panel(nav="a"), Panel(nav="b"), Panel(nav="typical")
+    >>> [p.nav for p in placed([a, b], t)], [p.nav for p in placed([a, TYPICAL_HOUSEHOLDS, b], t)]
+    (['typical', 'a', 'b'], ['a', 'typical', 'b'])
+    >>> [p.nav for p in placed([a, TYPICAL_HOUSEHOLDS], None)]
+    ['a']
+    """
+    panels = list(panels)
+    if not any(p is TYPICAL_HOUSEHOLDS for p in panels):
+        return ([typical] if typical is not None else []) + panels
+    return [q for p in panels for q in ((typical,) if p is TYPICAL_HOUSEHOLDS else (p,)) if q is not None]
 
 
 def installed_panels(name: str, language: str) -> list[Panel]:

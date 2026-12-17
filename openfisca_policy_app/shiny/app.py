@@ -40,7 +40,7 @@ from openfisca_policy_app.engine.background import Cancelled, ComputationFailed,
 from openfisca_policy_app.engine.formatting import format_number
 from openfisca_policy_app.engine.provenance import script_filename
 from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params, scenario
-from openfisca_policy_app.shiny.panels import Panel, checked, country_panels, installed_panels
+from openfisca_policy_app.shiny.panels import Panel, checked, country_panels, installed_panels, placed
 from openfisca_policy_app.shiny.texts import interface_texts
 from openfisca_policy_app.shiny.typical_households import panel as typical_panel
 
@@ -88,8 +88,8 @@ def create_app(country: Country | None = None, language: str | None = None,
     def t(key, /, **values):
         return texts.text(key, language, **values)
 
-    if typical_households.supported(country):     # contract of the typical households: tab before the country's
-        panels = [typical_panel(country, language, t), *panels]
+    # Contract of the typical households: tab before the country's panels, or at the place of TYPICAL_HOUSEHOLDS.
+    panels = placed(panels, typical_panel(country, language, t) if typical_households.supported(country) else None)
     if not generic_tabs and not panels:
         raise ValueError("generic_tabs=False needs at least one extra panel")
     if not generic_tabs:

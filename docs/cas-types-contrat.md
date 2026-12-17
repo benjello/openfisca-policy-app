@@ -21,7 +21,9 @@ reprises au socle, traduites en anglais comme le reste du code de policy-app.
 ## 2. Activation
 
 Contrat **duck-typé**, comme `extra_panels` : la classe `Country` n'en dépend pas. L'onglet apparaît, avant
-« À propos », si l'adaptateur a une méthode `typical_households`. Le calcul (sans Shiny) vit dans
+« À propos », si l'adaptateur a une méthode `typical_households` : en tête des panneaux du pays, ou (0.9.1) à la place
+du repère `openfisca_policy_app.shiny.panels.TYPICAL_HOUSEHOLDS` si les panneaux du pays le contiennent (onglets
+génériques masqués : le premier onglet est la page d'accueil ; la Tunisie garde son tableau de bord en tête). Le calcul (sans Shiny) vit dans
 `openfisca_policy_app.engine.typical_households` (types et vérifications) ; l'interface dans
 `openfisca_policy_app.shiny.typical_households` (+ `www/typical_households.js`).
 

@@ -32,6 +32,7 @@ from openfisca_policy_app.engine import (
     cache_key,
     load_country,
     simulate,
+    typical_households,
     validate,
     versions,
 )
@@ -41,6 +42,7 @@ from openfisca_policy_app.engine.provenance import script_filename
 from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params, scenario
 from openfisca_policy_app.shiny.panels import Panel, checked, country_panels, installed_panels
 from openfisca_policy_app.shiny.texts import interface_texts
+from openfisca_policy_app.shiny.typical_households import panel as typical_panel
 
 COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE"
 #: ``0`` computes in the server process even when the country is loaded by name.
@@ -81,17 +83,19 @@ def create_app(country: Country | None = None, language: str | None = None,
     if extra_panels is None:
         extra_panels = country_panels(country, language) + (installed_panels(name, language) if name else [])
     panels = checked(extra_panels)
+    texts = interface_texts(country)
+
+    def t(key, /, **values):
+        return texts.text(key, language, **values)
+
+    if typical_households.supported(country):     # contract of the typical households: tab before the country's
+        panels = [typical_panel(country, language, t), *panels]
     if not generic_tabs and not panels:
         raise ValueError("generic_tabs=False needs at least one extra panel")
     if not generic_tabs:
         worker = None                       # nothing to compute
     if worker is not None:
         worker.prepare()                    # the first computing process warms up while the app starts
-    texts = interface_texts(country)
-
-    def t(key, /, **values):
-        return texts.text(key, language, **values)
-
     country_name = t(country.name)
     system = country.reference_system()
     defaults = country.default_options()

@@ -12,20 +12,22 @@ THRESHOLD = 6000.0      # annual allowance of the income tax
 
 class FakeTypicalCountry(FakeCountry):
     def typical_household_fields(self, language):
-        return (Field("wage", "Monthly wage", "number", 500.0, min=0, step=10),
-                Field("children", "Children", "integer", 0, min=0, max=6),
-                Field("vat", "Show imputed VAT", "checkbox", True))
+        return (Field("children", "Children", "integer", 0, min=0, max=6),
+                Field("vat", "Show imputed VAT", "checkbox", True),
+                Field("status", "Status", "select", "employee",
+                      choices={"employee": "Employee", "civil": "Civil servant"}))
 
     def typical_households(self, options, language):
-        return {"single": TypicalHousehold("Single at the minimum wage", {"children": 0, "vat": True}, MINIMUM_WAGE),
-                "family": TypicalHousehold("Couple, 2 children, 3 minimum wages", {"children": 2, "vat": True},
-                                           3 * MINIMUM_WAGE)}
+        single = {"children": 0, "vat": True, "status": "employee"}
+        family = {"children": 2, "vat": True, "status": "civil"}
+        return {"single": TypicalHousehold("Single at the minimum wage", single, MINIMUM_WAGE),
+                "family": TypicalHousehold("Couple, 2 children, 3 minimum wages", family, 3 * MINIMUM_WAGE)}
 
     def typical_household(self, values, options):
         if values.get("children") is None or values["children"] < 0:
             raise ValueError("children")
-        return TypicalHousehold("Custom", {"children": int(values["children"]), "vat": bool(values.get("vat"))},
-                                float(values["wage"]))
+        return TypicalHousehold("Custom", {"children": int(values["children"]), "vat": bool(values.get("vat")),
+                                           "status": values.get("status", "employee")}, 0.0)
 
     def typical_wage(self, options):
         return WageAxis("Monthly gross wage", "XX$/month", MINIMUM_WAGE, "MW")

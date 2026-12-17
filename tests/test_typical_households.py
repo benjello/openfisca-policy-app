@@ -118,10 +118,51 @@ def test_household_key_and_fields():
     with pytest.raises(ValueError):
         Step("x", "X", 0, "other")
     with pytest.raises(ValueError):
-        COUNTRY.typical_household({"children": -1, "wage": 1}, None)
+        COUNTRY.typical_household({"children": -1}, None)
 
 
 def test_read_max():
     assert T.read_max("abc", 10) == 10
     assert T.read_max(1000, 10) == T.MAX_MAX
     assert T.read_max(0, 10) == T.MIN_MAX
+
+
+def test_tab_built_before_about_and_keys_in_catalog():
+    pytest.importorskip("shiny")
+    import pathlib
+    import re
+
+    from openfisca_policy_app.shiny.app import create_app
+    from openfisca_policy_app.shiny.texts import SHINY_CATALOG
+
+    app = create_app(COUNTRY, "fr")
+    html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
+    assert html.index("Cas types") < html.index("À propos")
+    assert "th_field_children" in html and "th_grid" in html
+    assert "Cas types" not in str(create_app(PLAIN, "fr").ui)
+    source = (pathlib.Path(T.__file__).parents[1] / "shiny" / "typical_households.py").read_text()
+    keys = set(re.findall(r'\bt\("(typical\.[a-z_.]+)"', source))
+    assert keys and sorted(keys - SHINY_CATALOG.keys()) == []
+
+
+def test_figures_and_table():
+    pytest.importorskip("plotly")
+    from openfisca_policy_app.shiny import typical_households as P
+
+    texts = {"y_amount": "XX$", "y_share": "%", "net": "Net", "average": "Avg", "marginal": "Marg",
+             "rates_title": "{start} → {end}"}
+    axis = T.wage_axis(COUNTRY, None)
+    cascades = [T.unfold(c, ()) for c in T.grid_cascades(COUNTRY, household(), grid(), None, "ceq")]
+    steps = cascades[30]
+    fig = P.waterfall_figure(steps, "title", 1, None, T.displayed_labels(cascades), {}, frozenset(), "fr", "XX$",
+                             {})
+    assert list(fig.data[0].marker.pattern.shape)[-2] == "/"
+    for mode in P.MODES:
+        side = P.side_figure(grid(), cascades, mode, axis, 1500.0, "side", 10, {}, frozenset(), "en", texts)
+        assert side.layout.shapes[0].x0 == 1500.0
+    concepts, _ = T.curves_and_areas(cascades)
+    rates = P.rates_figure(grid(), concepts["Gross wage"], concepts["Disposable income"], "Gross wage",
+                           "Disposable income", "wage", axis, None, 10, "fr", texts)
+    assert rates.layout.title.text == "Gross wage → Disposable income"
+    table = P.steps_table(steps, P.Texts(lambda key, **v: key + str(v), "XX$"))
+    assert len(table) == len(steps) and "imputed" in table.iloc[-2, 3]

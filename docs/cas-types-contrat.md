@@ -1,6 +1,10 @@
 # Contrat « Cas types » du socle (openfisca-policy-app) — BROUILLON à valider
 
-> Brouillon du 18/12/2026 (questions Q1-Q4 en fin de document).
+> Brouillon du 18/12/2026 (questions Q1-Q4 en fin de document). **Implémenté le 18/12/2026 avec les options
+> recommandées, à titre provisoire** (révisable tant que la v0.9.0 n'est pas publiée) :
+> `openfisca_policy_app/engine/typical_households.py` (contrat, vérifications, mécanique),
+> `openfisca_policy_app/shiny/typical_households.py` et `shiny/www/typical_households.js` (panneau),
+> adaptateur jouet `tests/fake_typical.py`.
 > Décision de départ : option C (17/12/2026) — contrat et partie générique du panneau au socle, implémentés par
 > openfisca-ceq-afrique-ouest pour le Sénégal, le Mali et la Côte d'Ivoire ; Tunisie migrée après le déploiement
 > de lab-tunisia.
@@ -27,7 +31,7 @@ Contrat **duck-typé**, comme `extra_panels` : la classe `Country` n'en dépend 
 |---|---|---|
 | `typical_households(options, language)` | `dict[str, TypicalHousehold]` | cas proposés, dans l'ordre ; le premier est le défaut |
 | `typical_household_fields(language)` | `tuple[Field, ...]` | champs de composition (formulaire « Composition ») |
-| `typical_household(values, options)` | `TypicalHousehold` ou lève `ValueError` | cas construit depuis les champs saisis (validation pays) |
+| `typical_household(values, options)` | `TypicalHousehold` ou lève `ValueError` | cas construit depuis les champs saisis (validation pays) ; son `wage` est ensuite posé par le panneau (champ générique et curseur) |
 | `typical_wage(options)` | `WageAxis` | grandeur qui varie sur la grille : libellé, unité, valeur de référence (SMIG…) |
 | `typical_readings(language)` | `dict[str, str]` | lectures de la cascade (défaut : `{"ceq": …}`) |
 | `typical_cascades(household, wages, options, reading, reform=None)` | `list[list[Step]]` | une cascade par point de `wages`, en UNE simulation |
@@ -85,6 +89,17 @@ lecture unique).
 - revenus non salariaux variables sur la grille (l'axe reste un revenu d'activité de la personne de référence,
   libellé libre : un pays peut y mettre un revenu agricole ou d'indépendant) ;
 - export du cas (CSV, situation OpenFisca).
+
+## 6 bis. Écarts de l'implémentation par rapport au brouillon
+
+- La lecture par défaut a pour libellé `"ceq"`, traduit par le socle (« Concepts CEQ ») ; un pays qui fournit
+  `typical_readings` peut renvoyer `"ceq"` comme libellé pour garder la traduction du socle.
+- Les variantes proposées sont `Country.variants` ; le sélecteur est masqué s'il n'y en a qu'une (idem lecture).
+- « En % » de la vue de côté : en % du premier revenu de la cascade (le revenu de départ), non du « revenu de
+  marché » tunisien.
+- Les taux : si « À » est au-delà du revenu disponible (dernier revenu avant la première marche imputée), le socle
+  le ramène au revenu disponible et l'indique sous la figure (`rate_target`).
+- Cache des grilles par (variante, lecture, cas sans salaire, maximum), 16 entrées, dans la session.
 
 ## 7. Questions à trancher (avec options et recommandation)
 

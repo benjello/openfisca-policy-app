@@ -1,7 +1,7 @@
-# Contrat « Cas types » du socle (openfisca-policy-app) — BROUILLON à valider
+# Contrat « Cas types » du socle (openfisca-policy-app)
 
 > Brouillon du 18/12/2026 (questions Q1-Q4 en fin de document). **Implémenté le 18/12/2026 avec les options
-> recommandées, à titre provisoire** (révisable tant que la v0.9.0 n'est pas publiée) :
+> recommandées ; options validées par l'utilisateur et publiées dans la v0.9.0** :
 > `openfisca_policy_app/engine/typical_households.py` (contrat, vérifications, mécanique),
 > `openfisca_policy_app/shiny/typical_households.py` et `shiny/www/typical_households.js` (panneau),
 > adaptateur jouet `tests/fake_typical.py`.

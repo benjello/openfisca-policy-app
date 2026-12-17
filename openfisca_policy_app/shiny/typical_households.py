@@ -265,7 +265,7 @@ def panel(country, language: str, t) -> Panel:
     fields = tuple(country.typical_household_fields(language))
     households = country.typical_households(defaults, language)
     first = next(iter(households.values()))
-    axis = T.wage_axis(country, defaults)
+    axis = T.wage_axis(country, defaults, language)
     readings = T.readings(country, language)
     readings = {k: (t("typical.reading.ceq") if v == "ceq" else v) for k, v in readings.items()}
     variants = {v: t(f"variant.{v}") for v in country.variants}
@@ -357,7 +357,7 @@ def server_function(input, output, session, country, language, t, fields):  # no
 
     @reactive.calc
     def axis():
-        return T.wage_axis(country, options())
+        return T.wage_axis(country, options(), language)
 
     @reactive.calc
     def maximum():

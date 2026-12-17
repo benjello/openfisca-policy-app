@@ -35,6 +35,7 @@ the legislation.
 
 from __future__ import annotations
 
+import dataclasses
 import textwrap
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -591,9 +592,16 @@ def supported(country) -> bool:
                ("typical_households", "typical_household_fields", "typical_household", "typical_cascades"))
 
 
-def wage_axis(country, options) -> WageAxis:
+def wage_axis(country, options, language: str | None = None) -> WageAxis:
+    """Axis of the adapter (or the default one); with ``language``, its label, unit and reference label are
+    translated when they are keys of the country catalog (``Country.label``)."""
     hook = getattr(country, "typical_wage", None)
-    return hook(options) if callable(hook) else DEFAULT_AXIS
+    axis = hook(options) if callable(hook) else DEFAULT_AXIS
+    if language is None or not hasattr(country, "label"):
+        return axis
+    return dataclasses.replace(axis, label=country.label(axis.label, language), unit=country.label(axis.unit, language),
+                               reference_label=(country.label(axis.reference_label, language)
+                                                if axis.reference_label else axis.reference_label))
 
 
 def readings(country, language: str) -> dict[str, str]:

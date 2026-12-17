@@ -14,6 +14,11 @@ Unreleased: the common style sheet carries the colours of node graphs (`--tbs-gr
 by tbs-explorer's JavaScript), checked by `tests/test_suite_css.py`; `docs/ergonomie-applications.md` is the
 convention of the suite's apps (charter, ergonomics rules, how validated changes move up here).
 
+Version 0.9.0 adds typical households: an engine (contract `Step`/`Field`/`WageAxis`/`TypicalHousehold`,
+`check_cascade`, wage grid, rates bounded by disposable income) and a generic « Cas types » panel shown when the country
+adapter follows the contract (expandable waterfall, side view, imputed steps hatched, labels translated by the
+country catalogue). Contract and gaps: [`docs/cas-types-contrat.md`](docs/cas-types-contrat.md) (in French).
+
 Version 0.8.2 shows the original value of a modified input struck through on the line of the input
 (`suite.css`; the label stays for screen readers and in the tooltip), instead of a line under it.
 
@@ -139,8 +144,8 @@ instead of being sent with every figure).
 
 Limits: the editable values are read on `reference_system()` at the survey
 year whatever the variant; rates are shown in percent only when their unit is a rate unit (scale rates
-without a unit are assumed to be rates); no typical households, cascade or projection (country-specific
-hooks still to design).
+without a unit are assumed to be rates); no projection; typical households only for adapters that implement
+the contract of `docs/cas-types-contrat.md`.
 
 What is missing compared with PolicyEngine, and in which order to catch up (in French):
 [`docs/a-rattraper-policyengine.md`](docs/a-rattraper-policyengine.md).

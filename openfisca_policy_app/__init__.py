@@ -5,4 +5,4 @@
 computes aggregates and CEQ statistics, and returns a :class:`~openfisca_policy_app.engine.Result`.
 """
 
-__version__ = "0.8.2"
+__version__ = "0.9.0"

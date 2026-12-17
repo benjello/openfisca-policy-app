@@ -29,6 +29,18 @@ def test_grid_cascades_are_checked():
     assert grid()[-1] == pytest.approx(10 * MINIMUM_WAGE)
 
 
+def test_grid_cascades_translated():
+    class Translating(type(COUNTRY)):
+        def label(self, key, language=None, **values):
+            return {"Gross wage": "Salaire brut", "similar households": "ménages semblables"}.get(key, key)
+
+    cascade = T.grid_cascades(Translating(), household(), [MINIMUM_WAGE], None, "ceq", language="fr")[0]
+    labels = [s["label"] for s in cascade]
+    assert labels[0] == "Salaire brut" and "Net wage" in labels
+    assert cascade[5]["imputed"] == "ménages semblables"
+    assert cascade[1]["components"][0]["label"] == "− Pension"
+
+
 @pytest.mark.parametrize("steps, message", [
     ([Step("a", "A", 1, "relative")], "not absolute"),
     ([Step("a", "A", 1, "absolute"), Step("b", "A", 0, "total")], "not unique"),

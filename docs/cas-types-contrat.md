@@ -55,6 +55,8 @@ lecture unique).
   devise ; `measure` : `absolute` (point de départ), `relative` (marche), `total` (revenu, cumul repris) ;
   `imputed` : `None` (calculé par la législation) ou texte court de la méthode (« ménages semblables de
   l'enquête ») ; `components` : sous-marches (`Step`) dépliables au clic.
+  `label` et `imputed` peuvent être des clés du catalogue du pays : le panneau les traduit par
+  `Country.label(texte, langue)` (une clé inconnue est rendue telle quelle), d'où des cascades sans langue.
 
 ## 4. Invariants (vérifiés par `check_cascade`, utilisable dans les tests des pays)
 

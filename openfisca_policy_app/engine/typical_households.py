@@ -601,11 +601,23 @@ def readings(country, language: str) -> dict[str, str]:
     return dict(hook(language)) if callable(hook) else dict(DEFAULT_READINGS)
 
 
+def translated(steps: list[dict], translate) -> list[dict]:
+    """Steps (dicts) whose ``label`` and ``imputed`` go through ``translate`` (e.g. ``Country.label`` in a
+    language: catalog keys are translated, other texts are returned as is), recursively."""
+    return [{**s, "label": translate(s["label"]),
+             "imputed": translate(s["imputed"]) if s.get("imputed") else s.get("imputed"),
+             "components": translated(s["components"], translate)} for s in steps]
+
+
 def grid_cascades(country, household: TypicalHousehold, wages, options, reading: str, reform=None,
-                  check: bool = True) -> list[list[dict]]:
-    """Cascades of the adapter for each wage of ``wages``, as dicts, checked (:func:`check_grid`)."""
+                  check: bool = True, language: str | None = None) -> list[list[dict]]:
+    """Cascades of the adapter for each wage of ``wages``, as dicts, checked (:func:`check_grid`). With
+    ``language``, step labels and imputation texts that are keys of the country catalog are translated
+    (``Country.label``); plain texts are kept."""
     wages = [float(w) for w in wages]
     cascades = [as_dicts(c) for c in country.typical_cascades(household, wages, options, reading, reform)]
+    if language is not None and hasattr(country, "label"):
+        cascades = [translated(c, lambda text: country.label(text, language)) for c in cascades]
     if len(cascades) != len(wages):
         raise CascadeError(f"{len(cascades)} cascades for {len(wages)} wages")
     if check:

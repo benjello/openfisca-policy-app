@@ -422,7 +422,7 @@ def server_function(input, output, session, country, language, t, fields):  # no
         if key not in grids:
             if len(grids) > 16:
                 grids.clear()
-            grids[key] = T.grid_cascades(country, h, w, options(), input.th_reading())
+            grids[key] = T.grid_cascades(country, h, w, options(), input.th_reading(), language=language)
         return {"household": h, "wages": w, "cascades": grids[key]}
 
     @reactive.calc
@@ -432,7 +432,8 @@ def server_function(input, output, session, country, language, t, fields):  # no
             return None
         i = T.grid_index(g["wages"], h.wage)
         steps = (g["cascades"][i] if i is not None
-                 else T.grid_cascades(country, h, [h.wage], options(), input.th_reading())[0])
+                 else T.grid_cascades(country, h, [h.wage], options(), input.th_reading(),
+                                         language=language)[0])
         return {"case": h, "steps": T.unfold(steps, unfolded()), "raw": steps}
 
     # Slider <-> wage field.

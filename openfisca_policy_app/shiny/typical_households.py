@@ -445,9 +445,12 @@ def server_function(input, output, session, country, language, t, fields):  # no
             s, w = input.th_wage(), wages()
         if v is None or (s is not None and s > w[-1] and v >= w[-1]):
             return
-        v = float(w[T.nearest_index(w, v)])
-        if s is not None and abs(v - float(s)) < 0.5:
+        i = T.nearest_index(w, v)
+        # The slider snaps to whole steps: a wage off the grid (3 minimum wages…) keeps its value as long as the
+        # cursor points at its nearest grid point.
+        if s is not None and (abs(float(w[i]) - float(s)) < 0.5 or i == T.nearest_index(w, s)):
             return
+        v = float(w[i])
         ui.update_numeric("th_wage", value=v)
 
     @reactive.effect

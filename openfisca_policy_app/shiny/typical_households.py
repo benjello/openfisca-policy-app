@@ -63,11 +63,25 @@ CSS = """
 .th-config .th-segment .control-label { margin-bottom: 0; font-size: .85rem; white-space: nowrap; }
 .th-composition { border-top: 1px solid var(--bs-border-color); padding-top: .5rem; margin-top: .1rem; }
 .th-incomes { border-top: 1px solid var(--bs-border-color); padding-top: .35rem; }
+/* track of the slider aligned on the wage axis of the side view and of the rates figure (margins set by
+   www/typical_households.js) */
+.th-cursor span[class*="irs--"] { margin-left: var(--th-cursor-left, 0px); margin-right: var(--th-cursor-right, 0px); }
 """ + "".join(
     # dark mode: the blues of the incomes lightened (the first three fell under 3:1 on the dark background)
     f'[data-bs-theme="dark"] .th-dot[style*="{dark}"] {{ background: {light} !important; }}\n'
     for dark, light in zip(T.BLUES, ("#3f7fc0", "#4b8dcc", "#5799d6", "#64a6df", "#73b3e8", "#84c1f0", "#98cff6"),
                            strict=True))
+
+
+#: Margins of the side view and of the rates figure: same left and right margins and same wage range, so that their
+#: wage axes are aligned (and the slider on them, ``www/typical_households.js``). Right: room for the end labels of
+#: the side view (amounts).
+LEFT_MARGIN, LABELS_RIGHT_MARGIN, RIGHT_MARGIN = 80, 120, 20
+
+
+def side_right_margin(mode: str) -> int:
+    """Right margin of the side view (and of the rates figure, aligned on it) for ``mode``."""
+    return LABELS_RIGHT_MARGIN if mode == "amounts" else RIGHT_MARGIN
 
 
 def line(x: float) -> dict:
@@ -171,18 +185,22 @@ def side_figure(wages, cascades, mode: str, axis: T.WageAxis, cursor, title: str
                                      line={"color": T.CONCEPT_COLOR, "width": 2.5, "dash": "dash"},
                                      hovertemplate="%{y:.1f} %<extra>" + texts["net"] + "</extra>"))
         fig.update_yaxes(title=texts["y_share"], ticksuffix=" %")
-    fig.update_xaxes(tickangle=0, tickfont={"size": 9}, **wage_ticks(axis, maximum, language))
+    fig.update_xaxes(tickangle=0, tickfont={"size": 9}, range=[float(x[0]), float(x[-1])],
+                     **wage_ticks(axis, maximum, language))
     fig.update_layout(title=title, height=560, hovermode="x unified", dragmode=False,
                       separators=figures.separators(language),
                       legend={"orientation": "h", "y": -0.12, "yanchor": "top", "font": {"size": 10},
                               "entrywidth": 0.5, "entrywidthmode": "fraction"},
-                      margin={"t": 50, "b": 20, "r": 120 if annotations else 20}, annotations=annotations,
+                      margin={"t": 50, "b": 20, "l": LEFT_MARGIN, "r": side_right_margin(mode)},
+                      annotations=annotations,
                       shapes=[] if cursor is None else [line(cursor)])
     return fig
 
 
 def rates_figure(wages, start, end, start_label: str, end_label: str, abscissa: str, axis: T.WageAxis, cursor,
-                 maximum: float, language: str, texts: dict) -> go.Figure:
+                 maximum: float, language: str, texts: dict, right_margin: int = RIGHT_MARGIN) -> go.Figure:
+    """Average and marginal rates from ``start`` to ``end`` along the grid; abscissa: the wage (``wage``, range and
+    margins aligned on the side view, ``right_margin`` being its own) or the starting income (``start``)."""
     s, d = np.asarray(wages, dtype=float), np.asarray(start, dtype=float)
     average, marginal = T.average_marginal_rates(d, end)
     x = s if abscissa == "wage" else d
@@ -196,7 +214,7 @@ def rates_figure(wages, start, end, start_label: str, end_label: str, abscissa: 
                              hovertemplate="%{y:.1f} %<extra>" + texts["average"] + "</extra>"))
     if abscissa == "wage":
         fig.update_xaxes(tickangle=0, tickfont={"size": 9}, title=f"{axis.label} ({axis.unit})",
-                         **wage_ticks(axis, maximum, language))
+                         range=[float(s[0]), float(s[-1])], **wage_ticks(axis, maximum, language))
     else:
         fig.update_xaxes(title=T.short_name(start_label))
     fig.update_yaxes(title="%", ticksuffix=" %", range=T.rate_range(average, marginal), zeroline=True,
@@ -204,7 +222,8 @@ def rates_figure(wages, start, end, start_label: str, end_label: str, abscissa: 
     fig.update_layout(title=texts["rates_title"].format(start=T.short_name(start_label), end=T.short_name(end_label)),
                       height=420, hovermode="x unified", dragmode=False, separators=figures.separators(language),
                       legend={"orientation": "h", "y": -0.22, "yanchor": "top", "font": {"size": 10}},
-                      margin={"t": 50, "b": 20, "r": 20}, shapes=[] if cursor is None else [line(cursor)])
+                      margin={"t": 50, "b": 20, "l": LEFT_MARGIN, "r": right_margin},
+                      shapes=[] if cursor is None else [line(cursor)])
     return fig
 
 
@@ -352,8 +371,9 @@ def panel(country, language: str, t, catalog=None) -> Panel:
                            ui.span(" " + t("typical.fold_help"), class_="small text-muted")),
                     full_screen=True, fill=False),
             ui.card(
-                ui.input_slider("th_cursor", f"{axis.label} ({axis.unit})", min=0, max=top,
-                                value=min(round(first.wage), top), step=1, width="100%"),
+                ui.div(ui.input_slider("th_cursor", f"{axis.label} ({axis.unit})", min=0, max=top,
+                                       value=min(round(first.wage), top), step=1, width="100%"),
+                       class_="th-cursor"),        # track aligned on the wage axis (www/typical_households.js)
                 ui.div(id="th_status", class_="small text-muted",
                        **{"data-hover": t("typical.status.hover"), "data-frozen": t("typical.status.frozen")}),
                 figures.output_figure("th_side"),
@@ -656,6 +676,10 @@ def server_function(input, output, session, country, language, t, fields, editab
         if message is not None:
             message["ranges"] = T.ranges_per_point(b[0], b[1], b[2], axis().base)
             message["line"] = line(0.0)
+            # abscissa of the line of the rates figure at each point (the wage, or the starting income)
+            r = rate_series()
+            message["rates_x"] = (message["wages"] if input.th_abscissa() == "wage" or r is None
+                                  else [float(v) for v in r[0]])
         await session.send_custom_message("th_grid", message)
 
     @render.ui
@@ -795,7 +819,7 @@ def server_function(input, output, session, country, language, t, fields, editab
         with reactive.isolate():
             x = rate_x(input.th_wage())
         return figures.widget(rates_figure(g["wages"], r[0], r[1], r[2], r[3], input.th_abscissa(), axis(), x,
-                                           maximum(), language, figure_texts))
+                                           maximum(), language, figure_texts, side_right_margin(input.th_mode())))
 
     @reactive.effect
     def _rates_line():

@@ -10,6 +10,13 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.12.0 adds two optional members to the contract for data debugging tools (tbs-explorer), not used by the
+engine: `lineage(options)` (`ColumnLineage`: table, column, model variables fed, raw survey sources, preparation step,
+check status; `lineage_from_socle` reads the socle-socio-fiscal `Lignage.json()` format) and `targets(options)`
+(`Target`: an external figure — calibration margin, administrative count, national account — as a weighted `sum` or
+`count` of a variable with equality filters), with `Country.target_value(scenario, target)` computing its simulated
+counterpart. Both default to none, so existing adapters keep working.
+
 Version 0.11.0 serves several languages from one instance, chosen by each visitor: `POLICY_APP_LANGUAGES=fr,ar`
 (default language first) builds one page per language, picked by `?lang=xx` (else the default), with a language
 switcher in the navigation bar; country, result cache and computing worker are shared. Arabic (`ar`, first draft to be
@@ -103,6 +110,7 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `parameter_sections` (0.2) | `ParameterSection(label, parameters)`: parameters, scales or nodes offered for editing; default none |
 | `warnings(options, language)` (0.2) | texts shown next to the results (conventions, model or data limits); default none |
 | `rank_concept`, `welfare_concept`, `change_tolerance`, `extended_statistics(scenario)` (0.3) | incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers; defaults: first concept ranks, last concept measures gains, 1 currency unit; return `{}` to opt out |
+| `lineage(options)`, `targets(options)`, `target_value(scenario, target)` (0.12) | data debugging tools only: lineage of the input columns (`ColumnLineage`) and external figures to match (`Target`, weighted `sum` or `count`); default none |
 
 Adapters are discovered through the entry-point group `openfisca_policy_app.countries`:
 

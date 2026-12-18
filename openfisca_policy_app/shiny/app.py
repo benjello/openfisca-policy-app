@@ -23,6 +23,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 import os
+import urllib.parse
 
 from shiny import App, reactive, render, ui
 
@@ -48,6 +49,11 @@ COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE
 BACKGROUND_VARIABLE, TIMEOUT_VARIABLE = "POLICY_APP_BACKGROUND", "POLICY_APP_TIMEOUT"
 #: ``0`` hides the generic baseline and reform tabs (the country's panels replace them).
 GENERIC_TABS_VARIABLE = "POLICY_APP_GENERIC_TABS"
+#: Languages offered to the visitor (comma-separated, default first) and the query parameter that picks one.
+LANGUAGES_VARIABLE, LANGUAGE_PARAMETER = "POLICY_APP_LANGUAGES", "lang"
+#: Name of each language in itself, for the language switcher.
+LANGUAGE_NAMES = {"fr": "Français", "en": "English", "es": "Español", "ar": "العربية"}
+RTL_LANGUAGES = ("ar",)
 
 
 _input_value = scenario.input_value      # kept for compatibility (0.10: moved to ``scenario``)
@@ -55,9 +61,14 @@ _input_value = scenario.input_value      # kept for compatibility (0.10: moved t
 
 def create_app(country: Country | None = None, language: str | None = None,
                extra_panels: list[Panel] | None = None, worker: Worker | None = None,
-               generic_tabs: bool | None = None) -> App:
+               generic_tabs: bool | None = None, languages: list[str] | tuple[str, ...] | None = None) -> App:
     """Shiny app of ``country`` (default: the entry point named by ``POLICY_APP_COUNTRY``).
 
+    ``languages`` (0.11): languages offered to the visitor, the first one by default (default:
+    ``POLICY_APP_LANGUAGES``, comma-separated, else ``[language]``); ``language`` is put first when given. With
+    several languages, one instance serves them all: each page is built in the language of ``?lang=`` (else the
+    default), with a language switcher in the navigation bar; country, cache and worker are shared. Arabic is
+    written right to left.
     ``extra_panels``: navigation items of the country, inserted before « About
     (:mod:`openfisca_policy_app.shiny.panels`); default: the adapter's ``extra_panels(language)`` if any, then,
     when the country is loaded by name, the panels installed under that name (group
@@ -66,7 +77,8 @@ def create_app(country: Country | None = None, language: str | None = None,
     ``generic_tabs``: show the baseline and reform tabs (default: ``POLICY_APP_GENERIC_TABS``, else yes);
     hiding them requires at least one panel.
     """
-    language = language or os.environ.get(LANGUAGE_VARIABLE) or "fr"
+    languages = offered_languages(language, languages)
+    language = languages[0]
     if generic_tabs is None:
         generic_tabs = os.environ.get(GENERIC_TABS_VARIABLE, "1") != "0"
     name = None
@@ -76,9 +88,74 @@ def create_app(country: Country | None = None, language: str | None = None,
         if worker is None and generic_tabs and os.environ.get(BACKGROUND_VARIABLE, "1") != "0":
             worker = Worker(functools.partial(load_country, name, language=language),
                             timeout=float(os.environ.get(TIMEOUT_VARIABLE, "900")))
-    if extra_panels is None:
-        extra_panels = country_panels(country, language) + (installed_panels(name, language) if name else [])
-    panels = checked(extra_panels)
+    if not generic_tabs:
+        worker = None                       # nothing to compute
+    cache = ResultCache(size=8)
+    built = {}
+    for lang in languages:
+        panels = extra_panels if extra_panels is not None else (
+            country_panels(country, lang) + (installed_panels(name, lang) if name else []))
+        built[lang] = _build(country, lang, languages, checked(panels), worker, generic_tabs, cache)
+    if worker is not None:
+        worker.prepare()                    # the first computing process warms up while the app starts
+    static_assets = figures.static_assets()
+    if len(languages) == 1:
+        return App(*built[language], static_assets=static_assets)
+
+    def page(request):
+        return built[chosen_language(request.query_params.get(LANGUAGE_PARAMETER), languages)][0]
+
+    def server(input, output, session):
+        with reactive.isolate():
+            search = session.clientdata.url_search()
+        values = urllib.parse.parse_qs((search or "").lstrip("?")).get(LANGUAGE_PARAMETER, [None])
+        built[chosen_language(values[0], languages)][1](input, output, session)
+
+    return App(page, server, static_assets=static_assets)
+
+
+def offered_languages(language: str | None = None, languages=None) -> list[str]:
+    """Languages offered, default first (arguments, then ``POLICY_APP_LANGUAGES``, ``POLICY_APP_LANGUAGE``, fr).
+
+    >>> offered_languages("ar", ["fr", "ar"]), offered_languages(None, ("fr", "ar")), offered_languages("en")
+    (['ar', 'fr'], ['fr', 'ar'], ['en'])
+    """
+    if languages is None:
+        languages = [x.strip() for x in os.environ.get(LANGUAGES_VARIABLE, "").split(",") if x.strip()]
+    languages = list(dict.fromkeys(languages))
+    language = language or (languages[0] if languages else None) or os.environ.get(LANGUAGE_VARIABLE) or "fr"
+    return [language] + [x for x in languages if x != language]
+
+
+def chosen_language(requested: str | None, languages) -> str:
+    """``requested`` if offered, else the default (first) language.
+
+    >>> chosen_language("ar", ["fr", "ar"]), chosen_language("xx", ["fr", "ar"]), chosen_language(None, ["fr"])
+    ('ar', 'fr', 'fr')
+    """
+    return requested if requested in languages else languages[0]
+
+
+def language_switcher(language: str, languages) -> ui.Tag | None:
+    """Links ``?lang=xx`` to the other offered languages, each named in its own language (none if only one)."""
+    if len(languages) < 2:
+        return None
+    return ui.div(*[ui.a(LANGUAGE_NAMES.get(x, x), href=f"?{LANGUAGE_PARAMETER}={x}", lang=x, hreflang=x,
+                         class_="suite-langue" + (" active" if x == language else ""),
+                         **({"aria-current": "true"} if x == language else {}))
+                    for x in languages], class_="suite-langues")
+
+
+def direction_head(language: str) -> ui.TagList:
+    """Right-to-left page for an RTL language (adjustments in ``suite.css``, under ``[dir=rtl]``)."""
+    if language not in RTL_LANGUAGES:
+        return ui.TagList()
+    return ui.TagList(ui.tags.script("document.documentElement.setAttribute('dir', 'rtl');"))
+
+
+def _build(country: Country, language: str, languages, panels: list[Panel], worker: Worker | None,
+           generic_tabs: bool, cache: ResultCache):
+    """Page and server of ``country`` in ``language``."""
     texts = interface_texts(country)
 
     def t(key, /, **values):
@@ -89,16 +166,11 @@ def create_app(country: Country | None = None, language: str | None = None,
     panels = placed(panels, typical)
     if not generic_tabs and not panels:
         raise ValueError("generic_tabs=False needs at least one extra panel")
-    if not generic_tabs:
-        worker = None                       # nothing to compute
-    if worker is not None:
-        worker.prepare()                    # the first computing process warms up while the app starts
     country_name = t(country.name)
     system = country.reference_system()
     defaults = country.default_options()
     year = country.year(defaults)
     fields = params.fields(country, system, year, language, texts)
-    cache = ResultCache(size=8)
     unit = t("unit.per_capita", currency=country.currency)
 
     variants = {v: t(f"variant.{v}") for v in country.variants}
@@ -162,14 +234,16 @@ def create_app(country: Country | None = None, language: str | None = None,
         *[panel.nav for panel in panels],
         ui.nav_panel(t("tab.about"), ui.output_ui("about")),
         ui.nav_spacer(),
-        ui.nav_control(ui.div(ui.input_dark_mode(id="mode"), class_="suite-reglages")),
+        ui.nav_control(ui.div(language_switcher(language, languages), ui.input_dark_mode(id="mode"),
+                              class_="suite-reglages")),
         sidebar=sidebar,
         # Header of the suite (brand + context), as in tbs-explorer; style sheet of the suite (SUITE_CSS).
         title=ui.div(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
                      class_="entete"),
         window_title=t("app.title", country=country_name),
-        header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head()),
+        header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head(), direction_head(language)),
         id="tabs",
+        lang=language,
     )
 
     def server(input, output, session):
@@ -379,7 +453,7 @@ def create_app(country: Country | None = None, language: str | None = None,
                 ui.h5(t("text.warnings")),
                 ui.tags.ul(*[ui.tags.li(w) for w in items]) if items else ui.p(t("text.no_warnings")))
 
-    return App(app_ui, server, static_assets=figures.static_assets())
+    return app_ui, server
 
 
 def __getattr__(name):

@@ -115,7 +115,8 @@ ENGINE_CATALOG = Catalog({
         "error.scale_not_reducible": ("{path}: threshold {threshold} of the {source} scale is not a threshold "
                                       "of the {target} scale; going back to prior law needs a different number "
                                       "of brackets"),
-    },    "es": {
+    },
+    "es": {
         "column.aggregate": "Agregado",
         "column.concept": "Concepto",
         "column.decile": "Decil",
@@ -144,5 +145,34 @@ ENGINE_CATALOG = Catalog({
         "error.scale_not_reducible": ("{path}: el umbral {threshold} de la escala de {source} no es un umbral de la "
                                       "escala de {target}; no se puede volver a la ley anterior sin cambiar el número "
                                       "de tramos"),
+    },
+    "ar": {
+        "column.aggregate": "المجمّع",
+        "column.concept": "المفهوم",
+        "column.decile": "العُشير",
+        "column.baseline": "الوضع المرجعي",
+        "column.reform": "الإصلاح",
+        "column.delta": "الفارق",
+        "column.delta_pct": "الفارق (%)",
+        "column.gini": "جيني",
+        "column.headcount": "نسبة الفقر",
+        "unit.millions": "مليون {currency}/سنة",
+        "unit.per_capita": "{currency}/سنة/فرد",
+        "column.instrument": "الأداة",
+        "column.kakwani": "كاكواني",
+        "column.winners_pct": "الرابحون (%)",
+        "column.losers_pct": "الخاسرون (%)",
+        "column.unchanged_pct": "دون تغيير (%)",
+        "column.mean_change_per_capita": "متوسط التغيّر ({currency}/سنة/فرد)",
+        "error.parameter_not_found": "مَعلَمة غير موجودة: {path} (عند «{segment}»)",
+        "error.not_a_number": "«{path}»: «{value}» ليس عددًا",
+        "error.not_finite": "«{path}»: قيمة غير منتهية ({value})",
+        "error.rate_out_of_range": "«{path}»: نسبة {percent:g} %، خارج المجال من 0 إلى 100 %",
+        "error.negative": "«{path}»: قيمة سالبة ({value:g})",
+        "error.thresholds_not_increasing": ("جدول «{scale}» ({year}): عتبات غير تصاعدية تمامًا "
+                                            "({thresholds})"),
+        "error.unknown_country": "بلد غير معروف: {code} (البلدان المثبّتة: {installed})",
+        "error.scale_not_reducible": ("{path}: العتبة {threshold} من جدول {source} ليست عتبة من جدول {target}؛ "
+                                      "لا يمكن الرجوع إلى القانون السابق دون تغيير عدد الشرائح"),
     },
 })

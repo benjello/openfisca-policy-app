@@ -87,6 +87,14 @@ body { background: var(--tbs-papier); }
 .suite-reglages { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; }
 .suite-reglages .form-check, .suite-reglages .shiny-input-container { margin-bottom: 0; }
 .suite-reglages .shiny-input-container { width: auto; }
+.suite-langues { display: flex; gap: 8px; }
+.suite-langue { color: var(--tbs-texte-doux); text-decoration: none; }
+.suite-langue:hover { color: var(--tbs-lien); }
+.suite-langue.active { color: var(--bs-body-color); font-weight: 600; }
+
+/* Pages de droite à gauche (arabe) : figures, nombres saisis et code restent de gauche à droite */
+[dir=rtl] .js-plotly-plot, [dir=rtl] .plotly, [dir=rtl] input[type=number], [dir=rtl] code { direction: ltr; }
+[dir=rtl] .navbar-brand { margin-right: 0; margin-left: 1.5rem; }
 
 /* --- Panneau latéral et accordéons ---------------------------------------------------- */
 .bslib-sidebar-layout > .sidebar { background: var(--tbs-panneau); font-size: 0.9rem; }
@@ -133,7 +141,7 @@ body { background: var(--tbs-papier); }
   margin-bottom: 1rem;
   font-size: 0.9rem;
   border: 1px solid var(--tbs-trait);
-  border-left: 4px solid var(--teinte);
+  border-inline-start: 4px solid var(--teinte);
   border-radius: 6px;
   background: color-mix(in srgb, var(--teinte) 7%, var(--bs-body-bg));
   color: var(--bs-body-color);
@@ -167,7 +175,7 @@ code { color: var(--tbs-badge-texte); background: var(--tbs-badge); padding: 0 4
 [data-bs-theme="dark"] .tab-content img { border-radius: 6px; }
 
 /* --- Blocs du scénario (shiny/scenario.py) : jeu de données, hypothèses, législation ------------ */
-.bloc-scenario { margin-bottom: 1rem; border-left: 4px solid var(--teinte, var(--tbs-trait)); }
+.bloc-scenario { margin-bottom: 1rem; border-inline-start: 4px solid var(--teinte, var(--tbs-trait)); }
 .bloc-scenario > .card-header { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .bloc-dataset { --teinte: var(--suite-bleu); }
 .bloc-assumptions { --teinte: var(--suite-pourpre); }

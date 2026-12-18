@@ -10,6 +10,13 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.11.0 serves several languages from one instance, chosen by each visitor: `POLICY_APP_LANGUAGES=fr,ar`
+(default language first) builds one page per language, picked by `?lang=xx` (else the default), with a language
+switcher in the navigation bar; country, result cache and computing worker are shared. Arabic (`ar`, first draft to be
+reviewed by an Arabic speaker) is written right to left (`dir="rtl"`; plots, typed numbers and code stay left to right,
+`suite.css`), numbers as in French (`345 097,2`). Every declared language is checked complete against the French keys,
+with the same placeholders. With one language the page is static, as before.
+
 Version 0.10.0 lets the « Cas types » tab simulate a reform without any survey: when the country declares
 `parameter_sections`, a « Réforme » block edits them (same fields, validation and `Reform` class as the reform tab,
 shared through `shiny.scenario.parameter_editor` and `shiny.params.read_changes`), the case is computed under the law in
@@ -139,7 +146,7 @@ POLICY_APP_COUNTRY=senegal python -m openfisca_policy_app.shiny --port 8000
 Three tabs, built from the contract only: baseline (aggregates, Gini and poverty, mean income per capita by
 decile), reform (editor of `parameter_sections` at the survey year, validation, baseline / reform / delta,
 JSON export and reproduction script) and about (identity, data fingerprint, versions, warnings). A variant selector appears when the
-country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr` by default).
+country declares several variants. `POLICY_APP_LANGUAGE` picks the language (`fr` by default); `POLICY_APP_LANGUAGES=fr,ar` offers several, one per visitor (`?lang=ar`).
 Displayed numbers follow the language (`openfisca_policy_app.engine.formatting`: thousands separator, decimal
 mark, percentages in %, `—` when not computed); changed parameters are listed by label, before → after, in the
 displayed unit. Exports keep raw numbers. A country adds tabs of its own with

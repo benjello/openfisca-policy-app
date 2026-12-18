@@ -1,5 +1,6 @@
 """A toy implementation of the typical-households contract (no OpenFisca): wage − contributions − tax = disposable
-income, then an imputed VAT (a share of disposable income, as « similar households » would give)."""
+income, then an imputed VAT (a share of disposable income, as « similar households » would give). Under a reform,
+the income-tax rate is read on the reformed parameters (``taxes.income_tax.brackets[1].rate``)."""
 
 from __future__ import annotations
 
@@ -36,14 +37,18 @@ class FakeTypicalCountry(FakeCountry):
         return {"ceq": "CEQ concepts"}
 
     def typical_cascades(self, household, wages, options, reading, reform=None):
-        return [self.cascade(household, w) for w in wages]
+        rate = 0.2
+        if reform is not None:
+            parameters = reform(self.reference_system()).parameters
+            rate = parameters.taxes.income_tax.brackets[1].rate(f"{self.year(options or self.default_options())}-01-01")
+        return [self.cascade(household, w, rate) for w in wages]
 
     @staticmethod
-    def cascade(household, wage):
+    def cascade(household, wage, rate=0.2):
         gross = 12 * wage
         pension, health = 0.06 * gross, 0.04 * gross
         allowance = THRESHOLD * (1 + 0.5 * household.values["children"])
-        tax = 0.2 * max(gross - pension - health - allowance, 0.0)
+        tax = rate * max(gross - pension - health - allowance, 0.0)
         disposable = gross - pension - health - tax
         steps = [Step("gross", "Gross wage", gross, "absolute"),
                  Step("contributions", "− Contributions", -(pension + health),

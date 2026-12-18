@@ -115,5 +115,34 @@ ENGINE_CATALOG = Catalog({
         "error.scale_not_reducible": ("{path}: threshold {threshold} of the {source} scale is not a threshold "
                                       "of the {target} scale; going back to prior law needs a different number "
                                       "of brackets"),
+    },    "es": {
+        "column.aggregate": "Agregado",
+        "column.concept": "Concepto",
+        "column.decile": "Decil",
+        "column.baseline": "Escenario base",
+        "column.reform": "Reforma",
+        "column.delta": "Diferencia",
+        "column.delta_pct": "Diferencia (%)",
+        "column.gini": "Gini",
+        "column.headcount": "Tasa de pobreza",
+        "unit.millions": "M {currency}/año",
+        "unit.per_capita": "{currency}/año/persona",
+        "column.instrument": "Instrumento",
+        "column.kakwani": "Kakwani",
+        "column.winners_pct": "Ganadores (%)",
+        "column.losers_pct": "Perdedores (%)",
+        "column.unchanged_pct": "Sin cambio (%)",
+        "column.mean_change_per_capita": "Variación media ({currency}/año/persona)",
+        "error.parameter_not_found": "parámetro no encontrado: {path} (en «{segment}»)",
+        "error.not_a_number": "«{path}»: «{value}» no es un número",
+        "error.not_finite": "«{path}»: valor no finito ({value})",
+        "error.rate_out_of_range": "«{path}»: tasa de {percent:g} %, fuera del rango de 0 a 100 %",
+        "error.negative": "«{path}»: valor negativo ({value:g})",
+        "error.thresholds_not_increasing": ("escala «{scale}» ({year}): umbrales no estrictamente crecientes "
+                                            "({thresholds})"),
+        "error.unknown_country": "país desconocido: {code} (países instalados: {installed})",
+        "error.scale_not_reducible": ("{path}: el umbral {threshold} de la escala de {source} no es un umbral de la "
+                                      "escala de {target}; no se puede volver a la ley anterior sin cambiar el número "
+                                      "de tramos"),
     },
 })

@@ -4,6 +4,8 @@
 ('345\u202f097,2', '345,097.2')
 >>> format_percent(0.1234, "fr"), format_percent(float("nan"), "en")
 ('12,3\u00a0%', '—')
+>>> format_number(2798309.5, "es", 1), format_percent(0.1, "es")
+('2.798.309,5', '10,0\u00a0%')
 >>> format_number(-0.04, "fr", 1)
 '0,0'
 """
@@ -12,8 +14,11 @@ from __future__ import annotations
 
 import math
 
-#: Thousands separator and decimal mark by language (``fr``: narrow no-break space, comma).
-SEPARATORS = {"fr": ("\u202f", ","), "en": (",", ".")}
+#: Thousands separator and decimal mark by language (``fr``: narrow no-break space, comma; ``es``: point, comma,
+#: as in Paraguay, Argentina, Colombia… — not Mexico, which writes like ``en``).
+SEPARATORS = {"fr": ("\u202f", ","), "en": (",", "."), "es": (".", ",")}
+#: Languages that put a no-break space before ``%``.
+SPACED_PERCENT = ("fr", "es")
 DEFAULT_LANGUAGE = "fr"
 MISSING = "—"
 
@@ -41,7 +46,7 @@ def format_percent(share, language: str | None = None, digits: int = 1, sign: bo
     text = format_number(share * 100 if _finite(share) else share, language, digits, sign)
     if text == MISSING:
         return text
-    return text + ("\u00a0%" if (language or DEFAULT_LANGUAGE) == "fr" else "%")
+    return text + ("\u00a0%" if (language or DEFAULT_LANGUAGE) in SPACED_PERCENT else "%")
 
 
 def _finite(value) -> bool:

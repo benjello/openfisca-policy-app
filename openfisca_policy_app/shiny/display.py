@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from openfisca_policy_app.engine.formatting import format_number, format_percent
+from openfisca_policy_app.engine.formatting import DEFAULT_LANGUAGE, SEPARATORS, format_number, format_percent
 
 
 def aggregates(result, language: str | None = None, reform: bool = True) -> pd.DataFrame:
@@ -59,7 +59,7 @@ def change_lines(changes: dict[str, float], fields, language: str | None = None)
 def _short(value: float, language: str | None) -> str:
     """Up to 6 decimals, trailing zeros removed."""
     text = format_number(value, language, 6)
-    decimal = "," if (language or "fr") == "fr" else "."
+    decimal = SEPARATORS.get(language or DEFAULT_LANGUAGE, SEPARATORS[DEFAULT_LANGUAGE])[1]
     if decimal in text:
         text = text.rstrip("0").rstrip(decimal)
     return text

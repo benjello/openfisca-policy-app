@@ -33,7 +33,6 @@ from openfisca_policy_app.engine import (
     load_country,
     simulate,
     typical_households,
-    validate,
     versions,
 )
 from openfisca_policy_app.engine.background import Cancelled, ComputationFailed, Timeout, Worker
@@ -51,10 +50,7 @@ BACKGROUND_VARIABLE, TIMEOUT_VARIABLE = "POLICY_APP_BACKGROUND", "POLICY_APP_TIM
 GENERIC_TABS_VARIABLE = "POLICY_APP_GENERIC_TABS"
 
 
-def _input_value(value: float) -> float | int:
-    """Value put in a numeric input: rounded to 10 decimals, an integer shown without ``.0``."""
-    value = round(value, 10)
-    return int(value) if value == int(value) else value
+_input_value = scenario.input_value      # kept for compatibility (0.10: moved to ``scenario``)
 
 
 def create_app(country: Country | None = None, language: str | None = None,
@@ -89,7 +85,8 @@ def create_app(country: Country | None = None, language: str | None = None,
         return texts.text(key, language, **values)
 
     # Contract of the typical households: tab before the country's panels, or at the place of TYPICAL_HOUSEHOLDS.
-    panels = placed(panels, typical_panel(country, language, t) if typical_households.supported(country) else None)
+    typical = typical_panel(country, language, t, texts) if typical_households.supported(country) else None
+    panels = placed(panels, typical)
     if not generic_tabs and not panels:
         raise ValueError("generic_tabs=False needs at least one extra panel")
     if not generic_tabs:
@@ -110,16 +107,7 @@ def create_app(country: Country | None = None, language: str | None = None,
     rank_label = concepts.get(country.rank_concept or (ordered[0] if ordered else ""), country.rank_concept)
     welfare_label = concepts.get(country.welfare_concept or (ordered[-1] if ordered else ""), country.welfare_concept)
 
-    sections = []
-    for section in country.parameter_sections:
-        inputs = [scenario.with_reference(ui.input_numeric(f.id, f.label, value=_input_value(f.displayed)),
-                                          _input_value(f.displayed),
-                                          scenario.reference_text(f.displayed, language, "%" if f.percent else None),
-                                          t("param.reference"))
-                  for f in fields if f.section == section.label]
-        if inputs:
-            sections.append(ui.accordion_panel(t(section.label), *inputs))
-    editor = ui.accordion(*sections, open=False) if sections else ui.p(t("text.no_sections"))
+    editor = scenario.parameter_editor(fields, country.parameter_sections, t, language)
 
     generic = [ui.nav_panel(
             t("tab.baseline"),
@@ -278,8 +266,8 @@ def create_app(country: Country | None = None, language: str | None = None,
         @reactive.effect
         @reactive.event(input.simulate)
         def _simulate():
-            changes = params.changes(fields, {f.id: input[f.id]() for f in fields})
-            messages = validate(changes, system, year, language, catalog=texts)
+            changes, messages = params.read_changes(fields, {f.id: input[f.id]() for f in fields}, system, year,
+                                                    language, texts)
             errors.set(messages)
             if not messages:
                 submitted.set(changes)
@@ -287,8 +275,7 @@ def create_app(country: Country | None = None, language: str | None = None,
         @reactive.effect
         @reactive.event(input.reset)
         def _reset():
-            for f in fields:
-                ui.update_numeric(f.id, value=_input_value(f.displayed))
+            scenario.reset_parameters(fields)
             errors.set([])
             submitted.set({})
 

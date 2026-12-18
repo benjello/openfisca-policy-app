@@ -83,13 +83,17 @@ lecture unique).
 - Taux moyen et marginal du tronçon De → À ; **« À » ne va jamais au-delà du revenu disponible** (marches
   imputées exclues : leurs sauts viennent du changement de ménages semblables, pas de la législation).
 - Tableau des marches et notes : méthode d'imputation (texte `imputed`), avertissements de `Country.warnings`.
-- Textes génériques dans le catalogue du socle (fr, en) ; libellés des cas, champs et marches fournis par le pays
+- Textes génériques dans le catalogue du socle (fr, en, es depuis 0.10.0) ; libellés des cas, champs et marches fournis par le pays
   dans la langue demandée.
 
 ## 6. Hors périmètre de v0.9.0 (backlog)
 
-- Superposition réforme / référence dans le panneau (le contrat porte déjà `reform`, le panneau v0.9.0 ne montre
-  que la référence) ;
+- ~~Superposition réforme / référence dans le panneau~~ : **en partie fait en 0.10.0** — bloc « Réforme » (paramètres
+  de `Country.parameter_sections`, mêmes champs, validation et classe `Reform` que l'onglet réforme, sans enquête ;
+  un pays s'en retire par `typical_reform = False`) ; le cas est calculé sous le droit en vigueur et sous la réforme
+  (un point, `wages=[household.wage]`) et le **tableau** montre droit en vigueur / réforme / écart
+  (`compare`, alignement par chemin de marche). Reste : la réforme dans la cascade (waterfall superposée ou en
+  écart), dans la vue de côté (grille entière sous réforme : coût d'une seconde grille) et dans les taux ;
 - revenus non salariaux variables sur la grille (l'axe reste un revenu d'activité de la personne de référence,
   libellé libre : un pays peut y mettre un revenu agricole ou d'indépendant) ;
 - export du cas (CSV, situation OpenFisca).

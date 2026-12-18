@@ -56,6 +56,35 @@ def reference_text(value: float, language: str | None = None, unit: str | None =
     return f"{text} {unit}" if unit else text
 
 
+def input_value(value: float) -> float | int:
+    """Value put in a numeric input: rounded to 10 decimals, an integer shown without ``.0``."""
+    value = round(value, 10)
+    return int(value) if value == int(value) else value
+
+
+def parameter_editor(fields, sections, t, language: str | None = None, prefix: str = "") -> ui.Tag:
+    """Accordion of the editable parameters (:func:`openfisca_policy_app.shiny.params.fields`), one panel per
+    section of ``sections`` (``Country.parameter_sections``), each input wrapped by :func:`with_reference`.
+    ``prefix`` is put before each input id (:func:`openfisca_policy_app.shiny.params.field_id`) so that two
+    editors of the same parameters can live in one page (reform tab, typical households)."""
+    panels = []
+    for section in sections:
+        inputs = [with_reference(ui.input_numeric(prefix + f.id, f.label, value=input_value(f.displayed)),
+                                 input_value(f.displayed),
+                                 reference_text(f.displayed, language, "%" if f.percent else None),
+                                 t("param.reference"))
+                  for f in fields if f.section == section.label]
+        if inputs:
+            panels.append(ui.accordion_panel(t(section.label), *inputs))
+    return ui.accordion(*panels, open=False) if panels else ui.p(t("text.no_sections"))
+
+
+def reset_parameters(fields, prefix: str = "") -> None:
+    """Put back the law in force in the inputs of :func:`parameter_editor` (inside a Shiny session)."""
+    for f in fields:
+        ui.update_numeric(prefix + f.id, value=input_value(f.displayed))
+
+
 def with_reference(tag, reference, shown: str, label: str) -> ui.Tag:
     """``tag`` (an input container) followed by « ``label`` ``shown`` », visible only when the value of the
     input differs from ``reference`` (the value the input starts with, as the input displays it). The suite

@@ -14,7 +14,7 @@ import math
 from dataclasses import dataclass
 
 from openfisca_policy_app.engine.reform import is_scale, parameter_node
-from openfisca_policy_app.engine.validation import RATE_UNITS
+from openfisca_policy_app.engine.validation import RATE_UNITS, validate
 
 BRACKET_VALUE_KEYS = ("rate", "amount", "average_rate")
 
@@ -136,3 +136,13 @@ def changes(fields_: list[Field], displayed: dict[str, float | None], tolerance:
         if not math.isclose(value, f.value, rel_tol=tolerance, abs_tol=tolerance):
             out[f.path] = value
     return out
+
+
+def read_changes(fields_: list[Field], displayed: dict[str, float | None], system, year: int,
+                 language: str | None = None, catalog=None) -> tuple[dict[str, float], list[str]]:
+    """Changes of the displayed values (:func:`changes`) and the validation messages of the engine
+    (:func:`~openfisca_policy_app.engine.validation.validate`; empty when acceptable). Shared by every editor
+    of the parameters (reform tab, typical households)."""
+    changes_ = changes(fields_, displayed)
+    kwargs = {} if catalog is None else {"catalog": catalog}
+    return changes_, validate(changes_, system, year, language, **kwargs)

@@ -141,3 +141,59 @@ def test_installed_panels_read_by_country_name(country, monkeypatch):
     app = app_module.create_app(language="fr")
     html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
     assert "Pages de fake (fr)" in html and "Pages de other" not in html
+
+
+@pytest.mark.parametrize("language", ["en", "es", "ar"])
+def test_every_language_is_complete_with_the_same_placeholders(language):
+    import string
+
+    from openfisca_policy_app.engine import ENGINE_CATALOG
+
+    def fields(text):
+        return sorted(f[1] for f in string.Formatter().parse(text) if f[1])
+
+    for catalog in (ENGINE_CATALOG, SHINY_CATALOG):
+        assert catalog.missing(language) == []
+        reference = catalog.texts[catalog.default_language]
+        assert [k for k in reference if fields(reference[k]) != fields(catalog.texts[language][k])] == []
+
+
+def _page(app, query=""):
+    from starlette.testclient import TestClient
+
+    response = TestClient(app).get("/" + (f"?{query}" if query else ""))
+    assert response.status_code == 200
+    return response.text
+
+
+def test_one_language_keeps_a_static_page_without_switcher(country):
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import create_app
+
+    app = create_app(country, "fr")
+    assert not callable(app.ui)
+    assert "suite-langues" not in _page(app) and "dir', 'rtl'" not in _page(app)
+
+
+def test_visitor_language_chosen_by_query(country):
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import create_app
+
+    app = create_app(country, languages=["fr", "ar"])
+    assert callable(app.ui)
+    french, arabic, unknown = _page(app), _page(app, "lang=ar"), _page(app, "lang=xx")
+    assert "Simuler une réforme" in french and 'lang="fr"' in french and "dir', 'rtl'" not in french
+    assert "محاكاة إصلاح" in arabic and 'lang="ar"' in arabic and "dir', 'rtl'" in arabic
+    assert "Simuler une réforme" in unknown and "محاكاة" not in unknown
+    assert 'href="?lang=ar"' in french and "العربية" in french and "suite-langue active" in arabic
+
+
+def test_languages_from_environment(country, monkeypatch):
+    from openfisca_policy_app.shiny.app import offered_languages
+
+    monkeypatch.setenv("POLICY_APP_LANGUAGES", "fr, ar")
+    monkeypatch.setenv("POLICY_APP_LANGUAGE", "en")
+    assert offered_languages() == ["fr", "ar"]
+    assert offered_languages("ar") == ["ar", "fr"]
+    monkeypatch.delenv("POLICY_APP_LANGUAGES")
+    assert offered_languages() == ["en"]

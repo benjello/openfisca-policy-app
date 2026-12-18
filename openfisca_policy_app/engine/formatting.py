@@ -8,6 +8,8 @@
 ('2.798.309,5', '10,0\u00a0%')
 >>> format_number(-0.04, "fr", 1)
 '0,0'
+>>> format_number(345097.237, "ar", 1), format_percent(0.1234, "ar")
+('345\u202f097,2', '12,3%')
 """
 
 from __future__ import annotations
@@ -15,8 +17,9 @@ from __future__ import annotations
 import math
 
 #: Thousands separator and decimal mark by language (``fr``: narrow no-break space, comma; ``es``: point, comma,
-#: as in Paraguay, Argentina, Colombia… — not Mexico, which writes like ``en``).
-SEPARATORS = {"fr": ("\u202f", ","), "en": (",", "."), "es": (".", ",")}
+#: as in Paraguay, Argentina, Colombia… — not Mexico, which writes like ``en``; ``ar``: Western digits, as in
+#: Maghreb official texts, with the separators of ``fr``: same figures in the Arabic and French versions).
+SEPARATORS = {"fr": ("\u202f", ","), "en": (",", "."), "es": (".", ","), "ar": ("\u202f", ",")}
 #: Languages that put a no-break space before ``%``.
 SPACED_PERCENT = ("fr", "es")
 DEFAULT_LANGUAGE = "fr"

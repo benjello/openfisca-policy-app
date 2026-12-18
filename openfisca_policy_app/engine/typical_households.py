@@ -275,6 +275,38 @@ def cumulative(steps: Sequence[Mapping]) -> list[float]:
     return out
 
 
+def table_amounts(steps: Sequence[Mapping]) -> list[float]:
+    """Amount of each step as the table shows it: the step's own amount, the running sum for a total."""
+    return [c if s["measure"] == "total" else float(s["amount"])
+            for s, c in zip(steps, cumulative(steps), strict=True)]
+
+
+def compare(baseline: Sequence[Mapping], reform: Sequence[Mapping]) -> list[dict]:
+    """Rows ``{step, baseline, reform, delta}`` of two unfolded cascades of the same case (baseline law, reform),
+    aligned on the step paths (:func:`unfold`) in the order of ``baseline``; a step present on one side only
+    counts 0 on the other (steps of the reform alone come last). Amounts as in the table (:func:`table_amounts`).
+
+    >>> b = unfold(as_dicts([Step("g", "Gross", 100, "absolute"), Step("t", "− Tax", -10),
+    ...                      Step("d", "Disposable", 0, "total")]), ())
+    >>> r = [dict(s, amount=-15) if s["key"] == "t" else s for s in b]
+    >>> [(x["step"]["key"], x["baseline"], x["reform"], x["delta"]) for x in compare(b, r)]
+    [('g', 100.0, 100.0, 0.0), ('t', -10.0, -15.0, -5.0), ('d', 90.0, 85.0, -5.0)]
+    """
+    def path(s):
+        return s.get("path", s["key"])
+
+    amounts = {path(s): a for s, a in zip(reform, table_amounts(reform), strict=True)}
+    rows, seen = [], set()
+    for s, a in zip(baseline, table_amounts(baseline), strict=True):
+        r = amounts.get(path(s), 0.0)
+        seen.add(path(s))
+        rows.append({"step": s, "baseline": a, "reform": r, "delta": r - a})
+    for s, r in zip(reform, table_amounts(reform), strict=True):
+        if path(s) not in seen:
+            rows.append({"step": s, "baseline": 0.0, "reform": r, "delta": r})
+    return rows
+
+
 def displayed_steps(steps: Sequence[Mapping], always=frozenset(), hidden=frozenset()) -> list[tuple[dict, float]]:
     """Steps kept in the figure with their running sum: without zero relative steps nor totals repeating the
     previous one. ``always``: labels kept even when zero (non-zero elsewhere on the grid, so that the bars stay

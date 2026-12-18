@@ -10,7 +10,15 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
-Unreleased: the common style sheet carries the colours of node graphs (`--tbs-graphe-…`, light and dark, read
+Version 0.10.0 lets the « Cas types » tab simulate a reform without any survey: when the country declares
+`parameter_sections`, a « Réforme » block edits them (same fields, validation and `Reform` class as the reform tab,
+shared through `shiny.scenario.parameter_editor` and `shiny.params.read_changes`), the case is computed under the law in
+force and under the reform (`typical_cascades(..., reform=...)`), and the table shows law in force / reform /
+difference (`engine.typical_households.compare`). It works with `POLICY_APP_GENERIC_TABS=0`; a country opts out with
+`typical_reform = False`. The engine and interface texts are complete in Spanish (`es`; numbers written `1.234,5`),
+checked against the French keys. It also carries the colours of node graphs below.
+
+The common style sheet carries the colours of node graphs (`--tbs-graphe-…`, light and dark, read
 by tbs-explorer's JavaScript), checked by `tests/test_suite_css.py`; `docs/ergonomie-applications.md` is the
 convention of the suite's apps (charter, ergonomics rules, how validated changes move up here).
 

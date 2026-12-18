@@ -199,3 +199,62 @@ def test_figures_and_table():
     assert rates.layout.title.text == "Gross wage → Disposable income"
     table = P.steps_table(steps, P.Texts(lambda key, **v: key + str(v), "XX$"))
     assert len(table) == len(steps) and "imputed" in table.iloc[-2, 3]
+
+
+def test_compare_aligns_baseline_and_reform():
+    base = T.unfold(T.grid_cascades(COUNTRY, household(), [3 * MINIMUM_WAGE], None, "ceq")[0], ())
+    reform = [dict(s) for s in base]
+    reform.insert(2, {**reform[1], "key": "new", "path": "new", "amount": -5.0})
+    rows = T.compare(base, reform)
+    assert [r["step"]["path"] for r in rows][:2] == ["gross", "contributions"]
+    assert rows[0]["delta"] == 0.0 and rows[-1]["step"]["path"] == "new" and rows[-1]["baseline"] == 0.0
+    net = next(r for r in rows if r["step"]["path"] == "net")
+    assert net["delta"] == pytest.approx(-5.0)           # totals are running sums
+
+
+def test_reform_in_typical_cascades_built_from_the_edited_fields():
+    """0.10: the fields of ``parameter_sections`` (same as the reform tab), read back as changes, give the Reform
+    class passed to the adapter; no survey involved."""
+    from openfisca_policy_app.engine import reform_class
+    from openfisca_policy_app.shiny import params
+    from openfisca_policy_app.shiny import typical_households as P
+    from openfisca_policy_app.shiny.texts import interface_texts
+
+    fields = P.reform_fields(COUNTRY, "fr", interface_texts(COUNTRY))
+    rate = next(f for f in fields if f.path == "taxes.income_tax.brackets[1].rate")
+    year = COUNTRY.year(COUNTRY.default_options())
+    shown = {P.PREFIX + f.id: f.displayed for f in fields} | {P.PREFIX + rate.id: 30}
+    changes, errors = params.read_changes(list(fields), {f.id: shown[P.PREFIX + f.id] for f in fields},
+                                          COUNTRY.reference_system(), year, "fr")
+    assert changes == {rate.path: pytest.approx(0.30)} and errors == []
+    h, w = household(), [4 * MINIMUM_WAGE]
+    base = T.grid_cascades(COUNTRY, h, w, None, "ceq")[0]
+    reform = T.grid_cascades(COUNTRY, h, w, None, "ceq", reform=reform_class(changes, year))[0]
+    rows = {r["step"]["key"]: r for r in T.compare(T.unfold(base, ()), T.unfold(reform, ()))}
+    assert rows["tax"]["delta"] < 0 and rows["disposable"]["delta"] == pytest.approx(rows["tax"]["delta"])
+    assert rows["gross"]["delta"] == 0
+    texts = P.Texts(lambda key, **v: key, "XX$")
+    table = P.comparison_table(T.unfold(base, ()), T.unfold(reform, ()), texts)
+    assert list(table.columns) == ["typical.column.step", "typical.column.baseline", "typical.column.reform",
+                                   "typical.column.delta"]
+    _, errors = params.read_changes(list(fields), {rate.id: 150}, COUNTRY.reference_system(), year, "fr")
+    assert errors                                         # validated as in the reform tab
+
+
+def test_reform_block_in_the_tab_without_generic_tabs():
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny import params
+    from openfisca_policy_app.shiny import typical_households as P
+    from openfisca_policy_app.shiny.app import create_app
+    from openfisca_policy_app.shiny.panels import TYPICAL_HOUSEHOLDS
+
+    app = create_app(COUNTRY, "es", extra_panels=[TYPICAL_HOUSEHOLDS], generic_tabs=False)
+    html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
+    assert "th_reform_apply" in html and P.PREFIX + params.field_id("taxes.vat.rate") in html
+    assert 'id="simulate"' not in html and "Casos tipo" in html
+
+    class NoReform(type(COUNTRY)):
+        typical_reform = False
+
+    html = str(create_app(NoReform(), "fr").ui)
+    assert "th_reform_apply" not in html and 'id="simulate"' in html

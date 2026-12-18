@@ -32,6 +32,8 @@ def test_changes_are_listed_by_label_in_displayed_units(country):
     lines = display.change_lines({"taxes.vat.rate": 0.2, "unknown.path": 1.5}, fields, "fr")
     assert lines[0].endswith("\u00a0: 18 → 20") and "(%)" in lines[0]
     assert lines[1] == "unknown.path = 1,5"
+    lines = display.change_lines({"taxes.vat.rate": 0.185, "unknown.path": 12000.5}, fields, "es")
+    assert lines[0].endswith(": 18 → 18,5") and lines[1] == "unknown.path = 12.000,5"
 
 
 def test_decile_figures_use_the_language_separators(country):

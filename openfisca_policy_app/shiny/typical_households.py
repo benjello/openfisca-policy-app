@@ -9,7 +9,13 @@ view or the slider updates the waterfall in the browser from precomputed grid po
 without simulation; the waterfall axis moves only past 2, 4, 6… references; imputed steps are hatched and the
 rates stop at disposable income.
 
-Ids are prefixed ``th_``.
+Reform (0.10): when the country declares ``parameter_sections``, a « Reform » block edits them as in the reform
+tab (same fields, validation and ``Reform`` class, :mod:`openfisca_policy_app.shiny.params`,
+:func:`openfisca_policy_app.engine.reform.reform_class`); the case is then computed under the law in force and under
+the reform, and the table shows baseline, reform and difference. No survey is needed: the adapter receives the
+reform through ``typical_cascades(..., reform=...)``. A country opts out with ``typical_reform = False``.
+
+Ids are prefixed ``th_`` (parameter inputs: ``th_`` + :func:`~openfisca_policy_app.shiny.params.field_id`).
 """
 
 from __future__ import annotations
@@ -25,10 +31,12 @@ from shiny import reactive, render, ui
 
 from openfisca_policy_app.engine import typical_households as T
 from openfisca_policy_app.engine.formatting import format_number
-from openfisca_policy_app.shiny import figures
+from openfisca_policy_app.engine.reform import reform_class
+from openfisca_policy_app.shiny import display, figures, params, scenario
 from openfisca_policy_app.shiny.panels import Panel
 
 CUSTOM = "__custom__"
+PREFIX = "th_"                              # of the parameter inputs of the reform block
 JS = Path(__file__).resolve().parent / "www" / "typical_households.js"
 MODES = ("amounts", "rates")
 ABSCISSAS = ("wage", "start")
@@ -201,19 +209,35 @@ def rates_figure(wages, start, end, start_label: str, end_label: str, abscissa: 
 
 
 def steps_table(steps, t) -> pd.DataFrame:
-    sums = T.cumulative(steps)
-
     def source(s):
         if s.get("imputed"):
             return t("typical.source.imputed", method=s["imputed"])
         return t("typical.source.total") if s["measure"] == "total" else t("typical.source.computed")
 
-    amounts = [c if s["measure"] == "total" else s["amount"] for s, c in zip(steps, sums, strict=True)]
+    amounts = T.table_amounts(steps)
     return pd.DataFrame({
         t("typical.column.step"): [("↳ " * s.get("level", 0)) + s["label"] for s in steps],
         t("typical.column.year", currency=t.currency): [round(a) for a in amounts],
         t("typical.column.month", currency=t.currency): [round(a / 12) for a in amounts],
         t("typical.column.source"): [source(s) for s in steps]})
+
+
+def comparison_table(baseline, reform, t) -> pd.DataFrame:
+    """Steps of the case under the law in force and under the reform (yearly amounts) and their difference."""
+    rows = T.compare(baseline, reform)
+    return pd.DataFrame({
+        t("typical.column.step"): [("↳ " * r["step"].get("level", 0)) + r["step"]["label"] for r in rows],
+        t("typical.column.baseline", currency=t.currency): [round(r["baseline"]) for r in rows],
+        t("typical.column.reform", currency=t.currency): [round(r["reform"]) for r in rows],
+        t("typical.column.delta", currency=t.currency): [round(r["delta"]) for r in rows]})
+
+
+def reform_fields(country, language: str, catalog) -> tuple:
+    """Editable parameters offered in the tab (``()`` if none or if the country opts out)."""
+    if not getattr(country, "typical_reform", True) or not country.parameter_sections:
+        return ()
+    year = country.year(country.default_options())
+    return tuple(params.fields(country, country.reference_system(), year, language, catalog))
 
 
 # --- Interface -----------------------------------------------------------------------------------------------------
@@ -258,9 +282,14 @@ class Texts:
         return self._t(key, **values)
 
 
-def panel(country, language: str, t) -> Panel:
-    """The tab of ``country`` (which implements the contract); ``t``: texts of the app."""
+def panel(country, language: str, t, catalog=None) -> Panel:
+    """The tab of ``country`` (which implements the contract); ``t``: texts of the app; ``catalog``: catalog of the
+    app (labels of the parameter fields; default: :func:`~openfisca_policy_app.shiny.texts.interface_texts`)."""
+    from openfisca_policy_app.shiny.texts import interface_texts
+
+    catalog = catalog or interface_texts(country)
     t = Texts(t, country.currency)
+    editable = reform_fields(country, language, catalog)
     defaults = country.default_options()
     fields = tuple(country.typical_household_fields(language))
     households = country.typical_households(defaults, language)
@@ -293,6 +322,9 @@ def panel(country, language: str, t) -> Panel:
                 ui.tags.button(t("typical.composition"), type="button", class_="btn btn-sm btn-outline-secondary",
                                **{"data-bs-toggle": "collapse", "data-bs-target": "#th_composition",
                                   "aria-expanded": "false", "aria-controls": "th_composition"}),
+                *([ui.tags.button(t("typical.reform"), type="button", class_="btn btn-sm btn-outline-secondary",
+                                  **{"data-bs-toggle": "collapse", "data-bs-target": "#th_reform",
+                                     "aria-expanded": "false", "aria-controls": "th_reform"})] if editable else []),
                 control(ui.input_radio_buttons("th_reading", t("typical.reading"), choices=readings,
                                                selected=next(iter(readings)), inline=True), len(readings) > 1),
                 ui.div(ui.input_select("th_from", t("typical.from"), choices={}, width="180px"),
@@ -300,6 +332,16 @@ def panel(country, language: str, t) -> Panel:
                        class_="d-flex align-items-center column-gap-3 th-segment"),
                 class_="d-flex flex-wrap column-gap-3 row-gap-2 align-items-end th-bar"),
             ui.div(ui.div(composition, class_="th-composition"), id="th_composition", class_="collapse"),
+            *([ui.div(ui.div(
+                ui.p(t("typical.reform_note", year=country.year(defaults)), class_="small text-muted mb-1"),
+                scenario.parameter_editor(editable, country.parameter_sections, t, language, PREFIX),
+                ui.div(ui.input_action_button("th_reform_apply", t("typical.reform_apply"),
+                                              class_="btn-sm btn-primary"),
+                       ui.input_action_button("th_reform_reset", t("button.reset"),
+                                              class_="btn-sm btn-outline-secondary"),
+                       class_="d-flex gap-2 mt-2"),
+                class_="th-composition"), id="th_reform", class_="collapse")] if editable else []),
+            ui.output_ui("th_reform_status"),
             ui.div(ui.output_ui("th_pills"), ui.output_ui("th_summary", class_="ms-auto"),
                    class_="d-flex flex-wrap align-items-center column-gap-3 th-incomes"),
             fill=False, class_="mb-2 th-config"),
@@ -332,12 +374,13 @@ def panel(country, language: str, t) -> Panel:
         ui.tags.style(CSS), ui.include_js(JS, method="inline")))
 
     def server(input, output, session):
-        server_function(input, output, session, country, language, t, fields)
+        server_function(input, output, session, country, language, t, fields, editable, catalog)
 
     return Panel(nav=nav, server=server)
 
 
-def server_function(input, output, session, country, language, t, fields):  # noqa: C901 (one closure per output)
+def server_function(input, output, session, country, language, t, fields, editable=(),  # noqa: C901
+                    catalog=None):
     figure_texts = {"y_amount": t("typical.y_amount", currency=country.currency), "y_share": t("typical.y_share"),
                     "net": t("typical.net"), "average": t("typical.average"), "marginal": t("typical.marginal"),
                     "rates_title": t("typical.rates_title", start="{start}", end="{end}")}
@@ -770,13 +813,69 @@ def server_function(input, output, session, country, language, t, fields):  # no
             return None
         return ui.p(t("typical.rates_capped", end=T.short_name(r[3])), class_="small text-warning mb-0")
 
+    # Reform: parameters edited in the tab, the case computed under the law in force and under the reform.
+    submitted = reactive.value({})
+    reform_errors = reactive.value([])
+    reformed: dict = {}                     # (variant, reading, household key, wage, changes) -> cascade
+
+    @reactive.effect
+    @reactive.event(input.th_reform_apply)
+    def _reform_apply():
+        year = country.year(country.default_options())
+        changes, messages = params.read_changes(list(editable), {f.id: input[PREFIX + f.id]() for f in editable},
+                                                country.reference_system(), year, language, catalog)
+        reform_errors.set(messages)
+        if not messages:
+            submitted.set(changes)
+
+    @reactive.effect
+    @reactive.event(input.th_reform_reset)
+    def _reform_reset():
+        scenario.reset_parameters(editable, PREFIX)
+        reform_errors.set([])
+        submitted.set({})
+
+    @reactive.calc
+    def reform_steps():
+        """``(unfolded steps under the reform, error)``; ``(None, None)`` without reform."""
+        changes, c = submitted(), computed()
+        if not changes or c is None:
+            return None, None
+        h, o = c["case"], options()
+        key = (o.variant, input.th_reading(), h.key(), float(h.wage), tuple(sorted(changes.items())))
+        if key not in reformed:
+            if len(reformed) > 16:
+                reformed.clear()
+            try:
+                reformed[key] = T.grid_cascades(country, h, [h.wage], o, input.th_reading(),
+                                                reform=reform_class(changes, country.year(o)), language=language)[0]
+            except Exception as error:  # noqa: BLE001 -- shown to the user
+                return None, str(error)
+        return T.unfold(reformed[key], unfolded()), None
+
+    @render.ui
+    def th_reform_status():
+        messages, changes = reform_errors(), submitted()
+        if messages:
+            return ui.div(ui.strong(t("text.errors")), ui.tags.ul(*[ui.tags.li(m) for m in messages]),
+                          class_="alert alert-danger small mb-0")
+        if not changes:
+            return None
+        _, error = reform_steps()
+        if error:
+            return ui.p(t("typical.reform_failed", error=error), class_="small text-danger mb-0")
+        lines = [ui.tags.li(x) for x in display.change_lines(changes, list(editable), language)]
+        return ui.div(ui.strong(t("typical.reform_active", count=len(changes))), ui.tags.ul(*lines, class_="mb-0"),
+                      class_="small")
+
     @render.data_frame
     def th_table():
         c = computed()
         if c is None:
             return render.DataGrid(pd.DataFrame())
-        return render.DataGrid(steps_table(c["steps"], t), filters=False, width="100%", height="auto",
-                               summary=False)
+        r, _ = reform_steps()
+        table = steps_table(c["steps"], t) if r is None else comparison_table(c["steps"], r, t)
+        return render.DataGrid(table, filters=False, width="100%", height="auto", summary=False)
 
     @render.ui
     def th_notes():

@@ -60,6 +60,58 @@ class ParameterSection:
 
 
 @dataclass(frozen=True)
+class ColumnLineage:
+    """Where an input column of the survey data comes from (0.12, data debugging tools only): ``table`` is the
+    entity or produced file (``individu``, ``menage``), ``variables`` the model variables the column feeds, possibly
+    qualified ``model:variable`` as in the socle format (empty: read by no variable), ``sources`` the raw survey
+    columns it is computed from (``SURVEY.Table:column``), ``step`` the preparation code (``module:function``),
+    ``status`` its check against a reference output (``verifiee``, ``arrondi``, ``conditionnelle``,
+    ``non_verifiee``, or empty)."""
+
+    table: str
+    column: str
+    variables: tuple[str, ...] = ()
+    sources: tuple[str, ...] = ()
+    step: str = ""
+    status: str = ""
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class Target:
+    """An external figure the simulated data should match (0.12, data debugging tools only).
+
+    ``measure`` is ``sum`` (weighted total of ``variable``) or ``count`` (weighted number of entities of
+    ``variable``'s entity meeting ``where``, or where ``variable`` is non-zero when ``where`` is empty).
+    ``where`` holds equality filters ``(variable, value)`` on the same entity (an enum compares by item name).
+    ``year`` is the year the value refers to (``None``: any simulated year). ``tolerance`` is relative.
+    See :meth:`Country.target_value`."""
+
+    variable: str
+    value: float
+    measure: str = "sum"
+    where: tuple[tuple[str, Any], ...] = ()
+    year: int | None = None
+    label: str = ""
+    source: str = ""
+    tolerance: float | None = None
+    note: str = ""
+
+
+MEASURES = ("sum", "count")
+
+
+def lineage_from_socle(data: dict) -> tuple[ColumnLineage, ...]:
+    """Lineage of the socle-socio-fiscal format (``Lignage.json()``: ``{"colonnes": [{fichier, nom, etape,
+    statut, entrees, cibles, note, ...}]}``), as :class:`ColumnLineage` records."""
+    return tuple(
+        ColumnLineage(table=c.get("fichier", ""), column=c["nom"], variables=tuple(c.get("cibles") or ()),
+                      sources=tuple(c.get("entrees") or ()), step=c.get("etape", ""),
+                      status=c.get("statut", ""), note=c.get("note", ""))
+        for c in data.get("colonnes", ()))
+
+
+@dataclass(frozen=True)
 class Options:
     """Base options of a simulation request. Countries subclass it (frozen dataclass) to add their own
     fields; :meth:`to_dict` feeds the cache key and the exported result."""
@@ -154,6 +206,51 @@ class Country(ABC):
         """Texts an interface must show next to the results of ``options`` (conventions that are not law,
         missing parts of the model, data limits). Optional (0.2): none by default."""
         return []
+
+    def lineage(self, options: Options) -> tuple[ColumnLineage, ...]:
+        """Lineage of the input columns of the dataset used under ``options``. Optional (0.12): read by data
+        debugging tools only (tbs-explorer), not by the engine; none by default."""
+        return ()
+
+    def targets(self, options: Options) -> tuple[Target, ...]:
+        """External figures (calibration margins, administrative counts, national accounts) the simulation of
+        ``options`` should match. Optional (0.12): read by data debugging tools only; none by default."""
+        return ()
+
+    def target_value(self, scenario: Scenario, target: Target, simulation_name: str = BASELINE) -> float:
+        """Simulated counterpart of ``target`` (see :class:`Target`), weighted by the weight of the variable's
+        entity (:attr:`weights`), or for a person variable without person weight by its household's weight."""
+        if target.measure not in MEASURES:
+            raise ValueError(f"unknown measure {target.measure!r} (expected one of {MEASURES})")
+        simulation = scenario.simulations[simulation_name]
+        system = simulation.tax_benefit_system
+        entity = system.get_variable(target.variable, check_existence=True).entity
+        period = scenario.period
+
+        def values(name):
+            if system.get_variable(name, check_existence=True).entity.key != entity.key:
+                raise ValueError(f"filter {name!r} is not on the entity of {target.variable!r} ({entity.key})")
+            result = simulation.calculate_add(name, period) if name == target.variable and target.measure == "sum" \
+                else simulation.calculate(name, period)
+            return result.decode_to_str() if hasattr(result, "decode_to_str") else np.asarray(result)
+
+        weight_variable = self.weights.get(entity.key)
+        if weight_variable is not None:
+            weights = np.asarray(simulation.calculate(weight_variable, period), dtype=float)
+        elif entity.is_person and self.household_entity in self.weights:
+            household = simulation.populations[self.household_entity]
+            weights = np.asarray(household.project(
+                simulation.calculate(self.weights[self.household_entity], period)), dtype=float)
+        else:
+            raise KeyError(f"no weight variable declared for entity {entity.key!r} (Country.weights)")
+        keep = np.ones(len(weights), dtype=bool)
+        for name, value in target.where:
+            keep &= values(name) == value
+        if target.measure == "count":
+            if not target.where:
+                keep &= values(target.variable) != 0
+            return float(weights[keep].sum())
+        return float((np.asarray(values(target.variable), dtype=float) * weights)[keep].sum())
 
     def texts(self) -> Catalog:
         return ENGINE_CATALOG.merged(self.catalog)

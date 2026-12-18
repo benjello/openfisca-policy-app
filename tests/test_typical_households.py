@@ -197,6 +197,13 @@ def test_figures_and_table():
     rates = P.rates_figure(grid(), concepts["Gross wage"], concepts["Disposable income"], "Gross wage",
                            "Disposable income", "wage", axis, None, 10, "fr", texts)
     assert rates.layout.title.text == "Gross wage → Disposable income"
+    # wage axes of the side view and of the rates figure aligned: same range, same margins (for each mode)
+    for mode in P.MODES:
+        side = P.side_figure(grid(), cascades, mode, axis, None, "side", 10, {}, frozenset(), "en", texts)
+        rates = P.rates_figure(grid(), concepts["Gross wage"], concepts["Disposable income"], "Gross wage",
+                               "Disposable income", "wage", axis, None, 10, "fr", texts, P.side_right_margin(mode))
+        assert tuple(side.layout.xaxis.range) == tuple(rates.layout.xaxis.range) == (grid()[0], grid()[-1])
+        assert (side.layout.margin.l, side.layout.margin.r) == (rates.layout.margin.l, rates.layout.margin.r)
     table = P.steps_table(steps, P.Texts(lambda key, **v: key + str(v), "XX$"))
     assert len(table) == len(steps) and "imputed" in table.iloc[-2, 3]
 

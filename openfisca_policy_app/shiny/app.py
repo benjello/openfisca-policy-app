@@ -146,6 +146,10 @@ def language_switcher(language: str, languages) -> ui.Tag | None:
                     for x in languages], class_="suite-langues")
 
 
+# Empty icon: without it the browser asks for /favicon.ico, which the app does not serve (404 in the console).
+NO_FAVICON = ui.tags.link(rel="icon", href="data:,")
+
+
 def direction_head(language: str) -> ui.TagList:
     """Right-to-left page for an RTL language (adjustments in ``suite.css``, under ``[dir=rtl]``)."""
     if language not in RTL_LANGUAGES:
@@ -241,7 +245,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         title=ui.div(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
                      class_="entete"),
         window_title=t("app.title", country=country_name),
-        header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head(), direction_head(language)),
+        header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head(), direction_head(language), NO_FAVICON),
         id="tabs",
         lang=language,
     )

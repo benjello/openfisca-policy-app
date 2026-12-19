@@ -175,6 +175,15 @@ def test_one_language_keeps_a_static_page_without_switcher(country):
     assert "suite-langues" not in _page(app) and "dir', 'rtl'" not in _page(app)
 
 
+def test_page_declares_an_empty_icon(country):
+    """No request for /favicon.ico (404 in the browser console otherwise)."""
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import create_app
+
+    assert '<link rel="icon" href="data:,"' in _page(create_app(country, "fr"))
+    assert '<link rel="icon" href="data:,"' in _page(create_app(country, languages=["fr", "ar"]), "lang=ar")
+
+
 def test_visitor_language_chosen_by_query(country):
     pytest.importorskip("shiny")
     from openfisca_policy_app.shiny.app import create_app
